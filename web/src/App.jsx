@@ -1,8 +1,39 @@
+import { useEffect, useRef } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary.jsx';
+import { Layout } from './components/Layout.jsx';
+import { readAddress } from './lib/address.js';
+import { useAddress } from './lib/navigation.js';
+import { HomePage } from './pages/HomePage.jsx';
+import { UnknownPage } from './pages/UnknownPage.jsx';
+
+const PAGES = {
+  home: { title: 'Paisa Trail', show: () => <HomePage /> },
+  unknown: { title: 'Page not found - Paisa Trail', show: () => <UnknownPage /> },
+};
+
 export function App() {
+  const { pathname, search } = new URL(window.location.origin + useAddress());
+  const address = readAddress(pathname, search);
+  const page = PAGES[address.page] ?? PAGES.unknown;
+  useNewPageFocus(pathname);
+
+  useEffect(() => {
+    document.title = page.title;
+  }, [page]);
+
   return (
-    <main>
-      <h1>Paisa Trail</h1>
-      <p>Finds money stuck in failed payments. All payments here are simulated.</p>
-    </main>
+    <Layout>
+      <ErrorBoundary key={pathname}>{page.show(address)}</ErrorBoundary>
+    </Layout>
   );
+}
+
+// The browser does this when it loads a page. We change pages without loading one, so we do it ourselves.
+function useNewPageFocus(pathname) {
+  const shownPath = useRef(pathname);
+  useEffect(() => {
+    if (shownPath.current === pathname) return;
+    shownPath.current = pathname;
+    document.getElementById('page-heading')?.focus({ preventScroll: true });
+  }, [pathname]);
 }

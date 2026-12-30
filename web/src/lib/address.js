@@ -1,0 +1,41 @@
+// Turns the page's address into what to show, and back. The filter names are the ones the API uses.
+const FILTER_NAMES = ['status', 'problem', 'q'];
+
+export function readAddress(pathname, search = '') {
+  let parts;
+  try {
+    parts = pathname.replace(/\/$/, '').split('/').slice(1).map(decodeURIComponent);
+  } catch {
+    return { page: 'unknown' }; // a broken %-code
+  }
+  const [first, runId, last] = parts;
+  if (parts.length === 0) return { page: 'home' };
+  if (first !== 'runs' || !runId) return { page: 'unknown' };
+  if (parts.length === 2) return { page: 'summary', runId };
+  if (parts.length === 3 && last === 'payments') {
+    return { page: 'payments', runId, filters: readFilters(search) };
+  }
+  return { page: 'unknown' };
+}
+
+// A value we don't know is kept: the API then says what's wrong with the link, instead of us quietly showing
+// every payment to someone who asked for some of them.
+export function readFilters(search) {
+  const query = new URLSearchParams(search);
+  return Object.fromEntries(FILTER_NAMES.map((name) => [name, (query.get(name) ?? '').trim()]));
+}
+
+export function writeQuery(values) {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(values)) if (value) query.set(name, value);
+  const text = query.toString();
+  return text && `?${text}`;
+}
+
+export function summaryAddress(runId) {
+  return `/runs/${encodeURIComponent(runId)}`;
+}
+
+export function paymentsAddress(runId, { status, problem, q } = {}) {
+  return `${summaryAddress(runId)}/payments${writeQuery({ status, problem, q })}`;
+}

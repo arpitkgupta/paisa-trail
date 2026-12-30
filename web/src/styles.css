@@ -1,0 +1,205 @@
+:root {
+  --page: #f4f6f5;
+  --surface: #ffffff;
+  --ink: #1b2a2b;
+  --muted: #526366;
+  --line: #d5dddb;
+  --brand: #0f5c55;
+  --link: #0b5a6e;
+  --danger: #9c2a1d;
+  --warning: #6f4a00;
+  --warning-back: #fdf1d3;
+  --good: #1d6638;
+  --focus: #0b57d0;
+
+  --text: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --code: Consolas, ui-monospace, 'Roboto Mono', monospace;
+  --small: 0.875rem;
+  --radius: 6px;
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.5 var(--text);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+h1 {
+  font-size: 1.625rem;
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #e8f1ef;
+}
+
+/* The frame around every page */
+
+.simulated-strip {
+  padding: 0.375rem 1rem;
+  background: var(--warning-back);
+  color: var(--warning);
+  font-size: var(--small);
+  text-align: center;
+}
+
+.site-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.wordmark {
+  display: block;
+  width: fit-content;
+  padding: 0.75rem 0;
+  color: var(--brand);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-header,
+main {
+  padding-inline: max(1rem, calc((100vw - 68rem) / 2));
+}
+
+main {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.5rem 4rem;
+}
+
+main > * {
+  min-width: 0;
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -5rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.lead {
+  max-width: 40rem;
+  font-size: 1.125rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: var(--small);
+}
+
+/* Loading, empty and failed */
+
+.state {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.state-title {
+  font-weight: 600;
+}
+
+.state-loading {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  color: var(--muted);
+}
+
+.loading-mark {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--line);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: turn 1s linear infinite;
+}
+
+.state-failed {
+  border-left: 4px solid var(--danger);
+}
+
+.state-failed .state-title {
+  color: var(--danger);
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-mark {
+    animation: none;
+  }
+}
