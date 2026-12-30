@@ -36,9 +36,16 @@ export function readSettings(env) {
     return value;
   }
 
+  function headerName(name) {
+    const value = env[name]?.trim();
+    if (value && !/^[A-Za-z0-9-]+$/.test(value)) problems.push(`${name} must be the name of a header, like X-Real-IP`);
+    return value || undefined;
+  }
+
   const settings = {
     port: port('PORT'),
     webhookSecret: secret('WEBHOOK_SECRET'),
+    visitorAddressHeader: headerName('VISITOR_ADDRESS_HEADER'),
     db: {
       host: text('DB_HOST'),
       port: port('DB_PORT'),
