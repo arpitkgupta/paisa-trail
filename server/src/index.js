@@ -1,9 +1,11 @@
 import { createApp } from './app.js';
+import { createPool } from './database.js';
 import { loadSettings, SettingsError } from './settings.js';
 
 function start() {
   const settings = loadSettings();
-  createApp().listen(settings.port, (error) => {
+  const pool = createPool(settings.db);
+  createApp({ pool }).listen(settings.port, (error) => {
     if (error) throw error;
     console.log(`API listening on http://localhost:${settings.port}`);
   });
