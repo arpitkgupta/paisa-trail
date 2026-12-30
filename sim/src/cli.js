@@ -10,7 +10,7 @@ import { SENDING_DEFAULTS, sendRun } from './send-run.js';
 import { NoAnswerError, RefusedError } from './signed-post.js';
 
 const DEFAULT_URL = 'http://localhost:5281';
-const PAGE_URL = 'http://localhost:5280';
+const DEV_PAGE_URL = 'http://localhost:5280';
 const FAILURES_SHOWN = 10;
 
 const HELP = `Usage: node sim/src/cli.js <write|send> [options]
@@ -113,6 +113,9 @@ function readUrl(text = DEFAULT_URL) {
   return text.replace(/\/+$/, '');
 }
 
+// While developing, the page has its own port. Everywhere else the server shows it at its own address.
+const pageAddress = (url) => (url === DEFAULT_URL ? DEV_PAGE_URL : url);
+
 async function write(flags) {
   const options = dataOptions(flags);
   const simulation = generate(options);
@@ -138,7 +141,7 @@ async function send(flags) {
     url,
     secret,
     seed,
-    onRunStarted: (runId) => console.log(`Run: ${runId}\nPage: ${PAGE_URL}/runs/${runId}\nSending...`),
+    onRunStarted: (runId) => console.log(`Run: ${runId}\nPage: ${pageAddress(url)}/runs/${runId}\nSending...`),
   });
   console.log(`Delivered ${result.delivered} of ${result.planned} messages, planned duplicates included.`);
   console.log(`The server already had ${result.answeredDuplicate}. Tries repeated: ${result.sentAgain}.`);

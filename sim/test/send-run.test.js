@@ -188,7 +188,7 @@ test('the command sends a run, prints where to see it, and never prints the secr
     env: { ...process.env, WEBHOOK_SECRET: SECRET },
   });
 
-  assert.match(stdout, /http:\/\/localhost:5280\/runs\/run_TestReceiver01/);
+  assert.ok(stdout.includes(`Page: ${receiver.url}/runs/run_TestReceiver01\n`));
   assert.equal(stderr, '');
   assert.ok(!stdout.includes(SECRET) && !stdout.includes('bankReference'));
   const lines = JSON.parse(await fs.readFile(path.join(folder, 'bank-lines.json'), 'utf8'));
