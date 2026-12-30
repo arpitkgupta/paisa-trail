@@ -1,7 +1,9 @@
+// Reads a whole number from the command line, and ends the program when it's something else.
 export function readWhole(flags, name, min, max = Number.MAX_SAFE_INTEGER) {
   const number = Number(flags[name]);
   if (!/^\d+$/.test(flags[name]) || number < min || number > max) {
-    throw new Error(`--${name} must be a whole number from ${min}${max === Number.MAX_SAFE_INTEGER ? '' : ` to ${max}`}`);
+    console.error(`--${name} must be a whole number from ${min}${max === Number.MAX_SAFE_INTEGER ? '' : ` to ${max}`}`);
+    process.exit(1);
   }
   return number;
 }
