@@ -30,7 +30,7 @@ export async function addDemoRun(pool, { runId, visitor }) {
     await connection.beginTransaction();
     await connection.query('INSERT INTO runs (id, label, as_of) VALUES (?, ?, NOW(3))', [
       runId,
-      `demo, ${PAYMENTS} payments`,
+      `demo, ${PAYMENTS.toLocaleString('en-IN')} payments`,
     ]);
     await connection.query('INSERT INTO demo_runs (run_id, visitor) VALUES (?, ?)', [runId, visitor]);
     await connection.commit();

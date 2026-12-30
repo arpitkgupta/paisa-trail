@@ -137,7 +137,7 @@ test('two visitors get a run each, and the real simulator scores both', { timeou
     assert.equal(new Date(removedAt) - new Date(startedAt), 24 * 3600 * 1000);
     const summary = await (await fetch(`${url}/api/runs/${runId}/summary`)).json();
     assert.equal(summary.payments.count, 1000);
-    assert.equal(summary.label, 'demo, 1000 payments');
+    assert.equal(summary.label, 'demo, 1,000 payments');
   }
   const [[{ shared }]] = await pool.query(
     `SELECT COUNT(*) AS shared FROM payments one JOIN payments other
