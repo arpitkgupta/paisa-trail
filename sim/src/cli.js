@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { writeFiles } from './files.js';
 import { generate } from './generate.js';
-import { DEFAULTS, OptionsError } from './options.js';
+import { CLEAN, CODES, DEFAULTS, OptionsError } from './options.js';
 
 const HELP = `Usage: node sim/src/cli.js write [options]
 
@@ -14,34 +14,59 @@ What to make
   --payments <number>         how many payments (${DEFAULTS.payments})
   --as-of <time>              the moment the records are judged at (${DEFAULTS.asOf})
   --refund-due-days <number>  days a refund may take, a placeholder (${DEFAULTS.refundDueDays})
-  --out <folder>              where the files go (sim/dist/seed-<seed>)`;
+  --rate <CODE>=<share>       how many of one problem, as a share of the payments; can be repeated
+  --look-alikes <share>       how many harmless look-alikes (${DEFAULTS.lookAlikeRate})
+  --clean                     no problems or look-alikes, except those you give a rate
+  --out <folder>              where the files go (sim/dist/seed-<seed>)
+
+Problem codes and their normal rates
+${CODES.map((code) => `  ${code.padEnd(26)}${DEFAULTS.rates[code]}`).join('\n')}`;
 
 const FLAGS = {
   seed: { type: 'string' },
   payments: { type: 'string' },
   'as-of': { type: 'string' },
   'refund-due-days': { type: 'string' },
+  rate: { type: 'string', multiple: true },
+  'look-alikes': { type: 'string' },
+  clean: { type: 'boolean' },
   out: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
 };
 
-function readNumber(flags, name) {
-  const text = flags[name];
-  if (text === undefined) return undefined;
+function toNumber(name, text) {
   const number = text.trim() === '' ? NaN : Number(text);
   if (Number.isNaN(number)) throw new OptionsError(`--${name} must be a number`);
   return number;
 }
 
+const readNumber = (flags, name) => (flags[name] === undefined ? undefined : toNumber(name, flags[name]));
+
+// ['DOUBLE_DEBIT=0.02'] becomes { DOUBLE_DEBIT: 0.02 }.
+function readRates(texts = []) {
+  return Object.fromEntries(texts.map((text) => {
+    const [code, share = ''] = text.split('=');
+    return [code, toNumber(`rate ${code}`, share)];
+  }));
+}
+
 // Leaves out what wasn't given, so the defaults apply.
 const onlyGiven = (values) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
 
-const dataOptions = (flags) => onlyGiven({
-  seed: readNumber(flags, 'seed'),
-  payments: readNumber(flags, 'payments'),
-  asOf: flags['as-of'],
-  refundDueDays: readNumber(flags, 'refund-due-days'),
-});
+function dataOptions(flags) {
+  const base = flags.clean ? CLEAN : DEFAULTS;
+  return {
+    ...base,
+    ...onlyGiven({
+      seed: readNumber(flags, 'seed'),
+      payments: readNumber(flags, 'payments'),
+      asOf: flags['as-of'],
+      refundDueDays: readNumber(flags, 'refund-due-days'),
+      lookAlikeRate: readNumber(flags, 'look-alikes'),
+    }),
+    rates: { ...base.rates, ...readRates(flags.rate) },
+  };
+}
 
 async function write(flags) {
   const options = dataOptions(flags);
@@ -51,7 +76,8 @@ async function write(flags) {
   );
   await writeFiles(folder, simulation);
   const { orders, messages, bankLines } = simulation.data;
-  console.log(`Simulated ${orders.length} orders, ${messages.length} messages and ${bankLines.length} bank lines.`);
+  console.log(`Simulated ${orders.length} orders, ${messages.length} messages and ${bankLines.length} bank lines. Planted problems:`);
+  for (const [code, count] of Object.entries(simulation.answers.counts)) console.log(`  ${code.padEnd(24)}${count}`);
   console.log(`Files: ${folder}`);
 }
 

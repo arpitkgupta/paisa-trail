@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { writeFiles } from '../src/files.js';
 import { generate } from '../src/generate.js';
-import { OptionsError } from '../src/options.js';
+import { CLEAN, OptionsError } from '../src/options.js';
 
 const MESSAGE_TYPES = [
   'payment.created', 'payment.paid', 'payment.failed', 'refund.created', 'refund.processed', 'refund.failed',
@@ -33,7 +33,7 @@ test('two runs with one seed write identical files, and another seed does not', 
 test('seed 42 gives the same bytes on every machine', async (t) => {
   const hash = createHash('sha256').update(await filesOf(t, {})).digest('hex');
 
-  assert.equal(hash, 'c30fd08349c622681ea0721ce642fafb39590c656e0e228ee495fab52daeb2cd');
+  assert.equal(hash, '01274c2c7706cf965faea54d850e6ced78b44929e8d9341aec427890c853457b');
 });
 
 test('makes exactly the number of payments asked for', () => {
@@ -86,7 +86,7 @@ test('ids, references, amounts, times and fields have the agreed shape', () => {
 });
 
 test('in clean data every paid payment has one paid order and one bank debit that agree with it', () => {
-  const { orders, messages, bankLines } = generate({ payments: 2000 }).data;
+  const { orders, messages, bankLines } = generate({ ...CLEAN, payments: 2000 }).data;
   const orderById = new Map(orders.map((order) => [order.orderId, order]));
   const debits = bankLines.filter((line) => line.direction === 'debit');
   const paid = messages.filter((message) => message.type === 'payment.paid');
@@ -104,7 +104,7 @@ test('in clean data every paid payment has one paid order and one bank debit tha
 });
 
 test('clean data has failures where no money moved, and refunds that reached the bank on time', () => {
-  const { messages, bankLines } = generate({ payments: 2000, refundDueDays: 5 }).data;
+  const { messages, bankLines } = generate({ ...CLEAN, payments: 2000, refundDueDays: 5 }).data;
   const failed = messages.filter((message) => message.type === 'payment.failed');
   assert.ok(failed.length > 100);
   assert.ok(failed.every((message) => message.payment.bankReference === null));
