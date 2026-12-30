@@ -187,7 +187,7 @@ Limit 16 KB. Asks for the run's three records to be compared. Send it after ever
 `202`: `{ "accepted": true }`
 
 The check starts once none of the run's messages is `waiting`; `parked` ones don't hold it up. Asking again is safe: the
-old result is replaced as a whole. Records sent after the check aren't in its result, so ask again after sending more.
+old result is replaced as a whole. If the check itself fails twice, the run goes back to `not_run`. Records sent after the check aren't in its result, so ask again after sending more.
 
 ## Payment states
 
@@ -325,7 +325,7 @@ as for payments. The order is the same every time.
     {
       "code": "UNMATCHED",
       "amountPaise": 49900,
-      "reason": "The bank took ₹499.00, and two payments fit it equally well. A person has to decide.",
+      "reason": "The bank took ₹499.00, and two payments fit it equally well, so a person has to decide.",
       "orderIds": ["ord_7Kd02mQx", "ord_Zt5bN1we"],
       "paymentIds": ["pay_9sXb3Rk1", "pay_Lm20aQe7"],
       "refundIds": [],
@@ -458,14 +458,14 @@ calendar dates and is about failed payments. It doesn't cover refunds for paymen
 | Code | Raised when | Amount |
 |---|---|---|
 | `DEBITED_NOT_CONFIRMED` | a payment has a debit, its order isn't `paid` (or doesn't exist), and less came back than was taken | what hasn't come back |
-| `CONFIRMED_NOT_SETTLED` | the payment is `paid` and has no debit, and no unmatched line names it | the payment |
-| `DOUBLE_DEBIT` | an order's payments have two or more debits, and an extra one hasn't come back in full | the extra debits, less what came back |
+| `CONFIRMED_NOT_SETTLED` | the payment is `paid` and has no debit, and no unmatched debit names it | the payment |
+| `DOUBLE_DEBIT` | an order's payments have two or more debits, and more was kept than one debit (or anything at all, when the order isn't `paid`) | what was kept too much |
 | `AMOUNT_MISMATCH` | the order, the payment and its debit don't show one amount, for a payment that is `paid` or has a debit; or a refund and its credit differ | the largest less the smallest |
-| `REFUND_LATE` | a refund is late, as above | the refund |
+| `REFUND_LATE` | a refund is late, as above, and no unmatched credit names it | the refund |
 | `UNMATCHED` | a bank line has no match | the line |
 
-- For `DOUBLE_DEBIT` the debit that counts as the right one is the earliest on a `paid` payment, or the earliest of all when none
-  is paid. It gives one problem per order, naming every debited payment. That order gets no `DEBITED_NOT_CONFIRMED` as well.
+- For `DOUBLE_DEBIT` the debit the shop may keep is the earliest on a `paid` payment, or the earliest of all when none is paid.
+  Money that came back counts for the whole order, whichever of the payments it was refunded for. It gives one problem per order, naming every debited payment. That order gets no `DEBITED_NOT_CONFIRMED` as well.
 - "Came back" means credits in the bank matched to that payment's refunds. A refund that's only asked for or sent doesn't count.
 - One payment can have several problems. A problem names the order, payments, refunds and lines it's about.
 - `moneyAtRiskPaise` counts an order once, at its largest problem, plus every `UNMATCHED` line.
