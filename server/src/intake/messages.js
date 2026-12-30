@@ -63,9 +63,18 @@ async function saveMessage(pool, message, bytes) {
     return true;
   } catch (error) {
     if (error.code === 'ER_NO_REFERENCED_ROW_2') throw runNotFound();
-    if (isRepeatedMessage(error)) return false;
+    if (isRepeatedMessage(error)) {
+      await reportOtherContent(pool, message, bytes);
+      return false;
+    }
     throw error;
   }
+}
+
+// The first copy counts. If the second says something else, the sender has a fault that somebody should hear about.
+async function reportOtherContent(pool, { runId, eventId }, bytes) {
+  const [rows] = await pool.query('SELECT 1 FROM messages WHERE run_id = ? AND event_id = ? AND body <> ?', [runId, eventId, bytes]);
+  if (rows.length > 0) console.error(`Message ${eventId} came again with other content. The first one was kept.`);
 }
 
 // Checks which key was hit, so a clash on any other key is still reported as an error.
