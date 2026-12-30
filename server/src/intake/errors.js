@@ -1,7 +1,9 @@
 // An error the caller may see. Anything else that's thrown becomes DATABASE_DOWN or SERVER_ERROR.
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  // `extra` can hold retryAfterSeconds and runId.
+  constructor(status, code, message, extra = {}) {
     super(message);
+    Object.assign(this, extra);
     this.status = status;
     this.code = code;
   }

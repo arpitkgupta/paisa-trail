@@ -32,8 +32,10 @@ Every error has one shape. `message` is safe to show on the page.
 | 404 | `NOT_FOUND` | nothing is at this address |
 | 409 | `ALREADY_RUNNING` | this visitor's demo run isn't finished; `runId` is beside `code` |
 | 413 | `BODY_TOO_LARGE` | the body is over the limit |
+| 429 | `TOO_MANY_REQUESTS` | this visitor asked more than 300 times in 10 seconds; `Retry-After` says when to go on |
 | 429 | `TOO_MANY_RUNS` | a limit of the demo is reached; `Retry-After` and the message say when to try again |
 | 500 | `SERVER_ERROR` | our mistake; the details go to the log, not to the answer |
+| 503 | `SERVER_BUSY` | too many large bodies or page requests at once; try again after `Retry-After` seconds |
 | 503 | `DATABASE_DOWN` | the database isn't answering; send it again later |
 
 ## Runs
@@ -54,7 +56,8 @@ Content-Type: application/json
 X-Signature: sha256=<hex>
 ```
 
-The checks happen in this order: size, signature, JSON, fields, run. Nothing in the body is read before the signature matches.
+The checks happen in this order: is there a signature in the right form, size, signature, JSON, fields, run. Nothing in the body
+is looked at before the signature matches. At most 8 bodies over 16 KB are taken in at once, and every request has 15 seconds to arrive.
 
 ### `POST /feeds/runs`: start a run
 
@@ -146,7 +149,8 @@ A refund message has the same fields, with this in `refund`:
 { "received": true, "duplicate": false }
 ```
 
-A message whose `eventId` this run already has gets the same `200` with `"duplicate": true`. The first one is kept.
+A message whose `eventId` this run already has gets the same `200` with `"duplicate": true`. The first one is kept. If the
+second says something else, its event id goes to the log.
 The sender should send again, with the same `eventId`, after anything that isn't a `2xx` or a `4xx`.
 
 ### `POST /feeds/bank-lines`: the bank's statement
@@ -476,7 +480,7 @@ Anyone can press the button, so these two need no signature, and the limits belo
 
 ### `POST /api/demo/runs`: break 1,000 payments
 
-Limit 1 KB. The body is `{}`. There is nothing to choose.
+Limit 1 KB. The body is `{}`, sent as `application/json`. There is nothing to choose.
 
 `201`: `{ "runId": "run_5f0c1d9e7a3b48c2a6d4e8f01b2c3d4e" }`
 
@@ -489,6 +493,7 @@ score, after the check is done. The matching never reads it.
 | one visitor | 1 run at a time, 5 in an hour |
 | everyone together | 2 runs at a time, 60 in 24 hours |
 | a demo run is kept | 24 hours. Older ones are removed when a new one starts |
+| waiting for an answer | 20 visitors. The next one gets `429` straight away |
 | one demo run | 1,000 payments, and 3 minutes before it's stopped and marked `failed` |
 
 A visitor is a keyed hash of the internet address. The address itself is never saved or logged. People behind one address

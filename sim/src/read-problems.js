@@ -3,8 +3,16 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { NoAnswerError } from './signed-post.js';
 
 const LOOK_AGAIN_MS = 250;
+const WAITS_MS = [500, 1000, 2000, 4000, 8000];
 
+// A busy server says 429 or 503. Reading changes nothing, so asking again is always safe.
 async function get(address) {
+  for (const waitMs of WAITS_MS) {
+    const response = await fetch(address, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    if (response?.ok) return response.json();
+    if (response && response.status < 500 && response.status !== 429) break;
+    await wait(waitMs);
+  }
   const response = await fetch(address, { signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new NoAnswerError(`${new URL(address).pathname} answered ${response.status}`);
   return response.json();

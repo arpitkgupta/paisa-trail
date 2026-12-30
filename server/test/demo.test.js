@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { createPool } from '../src/database.js';
 import { createDemo } from '../src/demo/demo.js';
 import { removeOldRun } from '../src/demo/records.js';
-import { createVisitorHash, networkOf } from '../src/demo/visitor.js';
+import { createNetworkReader, createVisitorHash, toNetwork } from '../src/demo/visitor.js';
 import { checkNextRun } from '../src/matching/check-run.js';
 import { readSettings } from '../src/settings.js';
 import { createDoorbell } from '../src/worker/doorbell.js';
@@ -19,13 +19,16 @@ import { addRun, paymentMessage, RUN_ID } from './helpers/examples.js';
 import { saveMessages, until } from './helpers/messages.js';
 import { startServer, TEST_SECRET } from './helpers/server.js';
 
+const visitorHash = (addressHeader) =>
+  createVisitorHash({ secret: TEST_SECRET, networkOf: createNetworkReader({ addressHeader }) });
+
 const request = (remoteAddress, headers = {}) => ({
   socket: { remoteAddress },
   get: (name) => headers[name.toLowerCase()],
 });
 
 test('without the setting, headers change nothing about who a visitor is', () => {
-  const visitorOf = createVisitorHash({ secret: TEST_SECRET });
+  const visitorOf = visitorHash();
   const honest = visitorOf(request('203.0.113.5'));
   assert.match(honest, /^[0-9a-f]{64}$/);
   assert.equal(visitorOf(request('203.0.113.5', { 'x-real-ip': '8.8.8.8', 'x-forwarded-for': '8.8.8.8' })), honest);
@@ -33,8 +36,8 @@ test('without the setting, headers change nothing about who a visitor is', () =>
 });
 
 test('with the setting, only that header counts, and a broken one falls back to the socket', () => {
-  const visitorOf = createVisitorHash({ secret: TEST_SECRET, addressHeader: 'X-Real-IP' });
-  const direct = createVisitorHash({ secret: TEST_SECRET });
+  const visitorOf = visitorHash('X-Real-IP');
+  const direct = visitorHash();
   const proxy = '10.0.0.1';
   const first = visitorOf(request(proxy, { 'x-real-ip': '203.0.113.5', 'x-forwarded-for': '1.1.1.1' }));
   assert.equal(first, direct(request('203.0.113.5')));
@@ -45,13 +48,13 @@ test('with the setting, only that header counts, and a broken one falls back to 
 });
 
 test('an IPv6 /64 is one visitor, and IPv4 is the same in both spellings', () => {
-  assert.equal(networkOf('2001:db8:1:2:aaaa::1'), networkOf('2001:0DB8:0001:0002::ffff'));
-  assert.notEqual(networkOf('2001:db8:1:2::1'), networkOf('2001:db8:1:3::1'));
-  assert.equal(networkOf('2001:db8::1'), '2001:db8:0:0::/64');
-  assert.equal(networkOf('fe80::1%eth0'), 'fe80:0:0:0::/64');
-  assert.equal(networkOf('::1'), '0:0:0:0::/64');
-  assert.equal(networkOf('::ffff:203.0.113.5'), '203.0.113.5');
-  assert.equal(networkOf('203.0.113.5'), '203.0.113.5');
+  assert.equal(toNetwork('2001:db8:1:2:aaaa::1'), toNetwork('2001:0DB8:0001:0002::ffff'));
+  assert.notEqual(toNetwork('2001:db8:1:2::1'), toNetwork('2001:db8:1:3::1'));
+  assert.equal(toNetwork('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(toNetwork('fe80::1%eth0'), 'fe80:0:0:0::/64');
+  assert.equal(toNetwork('::1'), '0:0:0:0::/64');
+  assert.equal(toNetwork('::ffff:203.0.113.5'), '203.0.113.5');
+  assert.equal(toNetwork('203.0.113.5'), '203.0.113.5');
 });
 
 test('the header is an optional setting, and a wrong name is refused', () => {
@@ -89,18 +92,23 @@ const NEVER_ENDS = 'setInterval(() => {}, 1000);';
 async function startDemoServer(t, { simulator, timeLimitMs, itsPool = pool, wakeWorkers } = {}) {
   const demo = createDemo({ pool: itsPool, webhookSecret: TEST_SECRET, simulator, timeLimitMs });
   t.after(() => demo.stop());
-  const visitorOf = createVisitorHash({ secret: TEST_SECRET, addressHeader: 'X-Real-IP' });
-  const url = await startServer(t, { pool: itsPool, wakeWorkers, demo: { demo, visitorOf } });
+  const networkOf = createNetworkReader({ addressHeader: 'X-Real-IP' });
+  const visitorOf = createVisitorHash({ secret: TEST_SECRET, networkOf });
+  const url = await startServer(t, { pool: itsPool, wakeWorkers, demo: { demo, visitorOf, networkOf } });
   return { url, demo };
 }
 
 async function press(url, address = '203.0.113.5', body = '{}') {
   const response = await fetch(`${url}/api/demo/runs`, {
-    method: 'POST', headers: { 'X-Real-IP': address, 'X-Forwarded-For': crypto.randomInt(255) + '.1.1.1' }, body,
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Real-IP': address, 'X-Forwarded-For': crypto.randomInt(255) + '.1.1.1' }, body,
   });
   return { status: response.status, retryAfter: Number(response.headers.get('Retry-After')), body: await response.json() };
 }
-const look = async (url, runId) => (await fetch(`${url}/api/demo/runs/${runId}`)).json();
+// Asks 100 times a second, so each time as somebody else: one visitor would reach the limit.
+const look = async (url, runId) => {
+  const headers = { 'X-Real-IP': `2001:db8:0:${crypto.randomInt(65536).toString(16)}::1` };
+  return (await fetch(`${url}/api/demo/runs/${runId}`, { headers })).json();
+};
 
 async function untilOver(url, runId, limitMs = 10_000) {
   let run;
@@ -174,6 +182,49 @@ test('50 visitors at once, on two servers, start two runs', async (t) => {
   assert.ok(refused.every(({ body, retryAfter }) => body.error.code === 'TOO_MANY_RUNS' && retryAfter > 0 && !body.error.runId));
   const [[{ count }]] = await pool.query('SELECT COUNT(*) AS count FROM runs');
   assert.equal(count, 2, 'a refusal leaves nothing behind');
+});
+
+test('only 20 visitors wait in line, and the next ones hear so at once', async (t) => {
+  const { url } = await startDemoServer(t, { simulator: await fakeSimulator(NEVER_ENDS) });
+  // Holding the lock that every press needs keeps the line standing still.
+  const holder = await pool.getConnection();
+  t.after(() => holder.release());
+  await holder.query("SELECT GET_LOCK(CONCAT('demo_', MD5(DATABASE())), 5)");
+  const inLine = Array.from({ length: 20 }, (_, i) => press(url, `203.0.113.${i}`));
+  await sleep(500);
+  const late = await Promise.race([press(url, '198.51.100.1'), sleep(3000)]);
+  await holder.query("DO RELEASE_LOCK(CONCAT('demo_', MD5(DATABASE())))");
+
+  assert.equal(late?.status, 429);
+  assert.equal(late.body.error.code, 'TOO_MANY_RUNS');
+  assert.equal((await Promise.all(inLine)).filter((answer) => answer.status === 201).length, 2);
+});
+
+test('a visitor who left while waiting gets no run', async (t) => {
+  const { url } = await startDemoServer(t, { simulator: await fakeSimulator(NEVER_ENDS) });
+  const holder = await pool.getConnection();
+  t.after(() => holder.release());
+  await holder.query("SELECT GET_LOCK(CONCAT('demo_', MD5(DATABASE())), 5)");
+  const first = press(url, '203.0.113.1');
+  await sleep(200);
+  const leaving = new AbortController();
+  const left = fetch(`${url}/api/demo/runs`, {
+    method: 'POST', body: '{}', signal: leaving.signal, headers: { 'Content-Type': 'application/json', 'X-Real-IP': '203.0.113.2' },
+  });
+  await sleep(200);
+  leaving.abort();
+  await assert.rejects(left);
+  await sleep(200);
+  await holder.query("DO RELEASE_LOCK(CONCAT('demo_', MD5(DATABASE())))");
+
+  assert.equal((await first).status, 201);
+  assert.equal((await press(url, '203.0.113.3')).status, 201, 'the second place is still free');
+});
+
+test("another website can't press the button through its visitors' browsers", async (t) => {
+  const { url } = await startDemoServer(t, { simulator: await fakeSimulator(GOOD) });
+  const response = await fetch(`${url}/api/demo/runs`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{}' });
+  assert.equal(response.status, 400);
 });
 
 test('a visitor gets 5 runs an hour, also when they failed, and others are not held up', async (t) => {

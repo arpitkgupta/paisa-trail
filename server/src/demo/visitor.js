@@ -2,26 +2,30 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
 
+const LOCAL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
 // Returns a function that turns a request into 64 letters and digits, the same ones for the same visitor.
-//
-// `addressHeader` is a header that the host's proxy always overwrites with the visitor's address. Without the setting no
-// header is believed: anyone can send any header, and with it get fresh limits every time.
-export function createVisitorHash({ secret, addressHeader }) {
+export function createVisitorHash({ secret, networkOf }) {
   // A key of its own, so these hashes say nothing about the signatures made with the secret.
   // Without a key, trying all four billion IPv4 addresses would show which one a hash belongs to.
   const key = crypto.createHmac('sha256', secret).update('paisa-trail demo visitor').digest();
-  let hasWarned = false;
+  return (req) => crypto.createHmac('sha256', key).update(networkOf(req)).digest('hex');
+}
 
-  return function visitorOf(req) {
-    const network = networkOf(readAddress(req));
-    return crypto.createHmac('sha256', key).update(network).digest('hex');
-  };
+// Returns a function that reads where a request came from.
+// `addressHeader` is a header that the host's proxy always overwrites with the visitor's address. Without the setting no
+// header is believed: anyone can send any header, and with it get fresh limits every time.
+export function createNetworkReader({ addressHeader }) {
+  let hasWarned = false;
+  return (req) => toNetwork(readAddress(req));
 
   function readAddress(req) {
     const socketAddress = req.socket.remoteAddress ?? '';
     if (!addressHeader) return socketAddress;
     const address = req.get(addressHeader)?.trim() ?? '';
     if (net.isIP(address)) return address;
+    // Our own simulator doesn't come through the proxy.
+    if (LOCAL.has(socketAddress)) return socketAddress;
     // Everybody then shares the proxy's address. Too strict is safer here than no limit at all.
     if (!hasWarned) console.error(`Demo: ${addressHeader} doesn't hold one address, so visitors share their limits`);
     hasWarned = true;
@@ -30,7 +34,7 @@ export function createVisitorHash({ secret, addressHeader }) {
 }
 
 // One IPv4 address, or the first half of an IPv6 address: a home gets at least that many IPv6 addresses to pick from.
-export function networkOf(address) {
+export function toNetwork(address) {
   const plain = address.split('%')[0];
   if (!net.isIPv6(plain)) return plain;
   const groups = readGroups(plain);

@@ -12,13 +12,7 @@ const USUAL_RUN_SECONDS = 20;
 const LOCK_WAIT_SECONDS = 10;
 
 // The limits say no. The answer has a Retry-After header, and names the visitor's own run when that's the reason.
-class LimitError extends ApiError {
-  constructor(status, code, message, { retryAfterSeconds, runId }) {
-    super(status, code, message);
-    this.retryAfterSeconds = retryAfterSeconds;
-    this.runId = runId;
-  }
-}
+class LimitError extends ApiError {}
 
 // Checks the limits and adds the run while holding one lock for the whole database, so no other request, also in another
 // server process, can slip in between the two.
@@ -79,12 +73,7 @@ function checkLimits(runs, visitor) {
   const running = runs.filter((run) => run.state === 'running' && !isOverdue(run));
 
   const ownRunning = running.find((run) => run.visitor === visitor);
-  if (ownRunning) {
-    throw new LimitError(409, 'ALREADY_RUNNING', "Your demo run isn't finished yet. Watch that one first.", {
-      runId: ownRunning.runId,
-      retryAfterSeconds: USUAL_RUN_SECONDS,
-    });
-  }
+  if (ownRunning) throw alreadyRunning(ownRunning.runId);
   const ownInHour = own.filter((run) => run.age < 3600);
   if (ownInHour.length >= VISITOR_RUNS_IN_HOUR) {
     refuse(
@@ -98,7 +87,13 @@ function checkLimits(runs, visitor) {
   if (running.length >= RUNNING_TOGETHER) refuse('Other people are using the demo right now.', USUAL_RUN_SECONDS);
 }
 
-function refuse(reason, seconds) {
+export const alreadyRunning = (runId) =>
+  new LimitError(409, 'ALREADY_RUNNING', "Your demo run isn't finished yet. Watch that one first.", {
+    runId,
+    retryAfterSeconds: USUAL_RUN_SECONDS,
+  });
+
+export function refuse(reason, seconds) {
   const retryAfterSeconds = Math.max(1, Math.ceil(seconds));
   throw new LimitError(429, 'TOO_MANY_RUNS', `${reason} Please try again in ${inWords(retryAfterSeconds)}.`, {
     retryAfterSeconds,

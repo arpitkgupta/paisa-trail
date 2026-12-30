@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
   // A wrong link stays wrong however often it's tried. A server or network problem may pass.
   get mayPass() {
-    return this.status === null || this.status >= 500;
+    return this.status === null || this.status >= 500 || this.code === 'TOO_MANY_REQUESTS';
   }
 }
 
