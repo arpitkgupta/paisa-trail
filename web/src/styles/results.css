@@ -1,0 +1,65 @@
+/* The pages with a run's results: one payment's story, the summary, the lists */
+
+.story-top {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.page-name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-stretch: 100%;
+  color: var(--muted);
+}
+
+.verdict {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+.verdict h2 {
+  margin-bottom: 0.25rem;
+}
+
+.refund {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 1.5rem;
+}
+
+.refund > * {
+  grid-column: 1;
+}
+
+.refund-amount {
+  grid-row: 1;
+  grid-column: 2;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.movement {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.movements {
+  margin-top: 0.75rem;
+}
+
+.movement dl {
+  max-width: 26rem;
+}
+
+.movement dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.movement dd {
+  margin-left: auto;
+}

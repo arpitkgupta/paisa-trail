@@ -57,6 +57,5 @@ test('without a problem, it says where the money is now', () => {
 test('when the records do not show why it is fine, it says so instead of guessing', () => {
   for (const story of [{ events: [] }, { orderStatus: 'failed' }, { status: 'failed' }]) {
     assert.match(verdict(story)[0].text, /may have changed since/);
-    assert.equal(verdict(story)[0].tone, 'open');
   }
 });

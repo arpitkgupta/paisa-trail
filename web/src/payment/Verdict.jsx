@@ -9,10 +9,10 @@ const TITLES = { UNMATCHED: "We can't tell if the bank's line is for this paymen
 
 export function Verdict({ story }) {
   return (
-    <section className="panel verdict" aria-label="In short" aria-live="polite">
-      {readVerdicts(story).map(({ code, title, text, tone }) => (
+    <section className="verdict" aria-label="In short" aria-live="polite">
+      {readVerdicts(story).map(({ code, title, text }) => (
         <div key={code ?? title}>
-          <h2 className={`status status-${tone}`}>{title ?? TITLES[code] ?? problemName(code)}</h2>
+          <h2>{title ?? TITLES[code] ?? problemName(code)}</h2>
           <p>{text}</p>
         </div>
       ))}

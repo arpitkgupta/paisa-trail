@@ -5,7 +5,7 @@ import { paymentsAddress } from '../lib/address.js';
 export function OtherTries({ runId, payment, otherPaymentIds }) {
   if (otherPaymentIds.length === 0) return null;
   return (
-    <section className="panel" aria-labelledby="tries-heading">
+    <section className="section" aria-labelledby="tries-heading">
       <h2 id="tries-heading">Other tries for the same order</h2>
       <p>The customer tried to pay for this order more than once. Each try has a page of its own.</p>
       <PaymentLinks runId={runId} paymentIds={otherPaymentIds} />

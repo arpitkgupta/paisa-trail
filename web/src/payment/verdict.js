@@ -7,7 +7,7 @@ const SAYS = { paid: 'paid', failed: 'failed', created: 'started, with no result
 // The top of the page: what happened, and where the money is now. Each has a title and one or two plain sentences.
 export function readVerdicts(story) {
   if (story.problems.length > 0) {
-    return story.problems.map((problem) => ({ code: problem.code, text: problem.reason, tone: 'bad' }));
+    return story.problems.map((problem) => ({ code: problem.code, text: problem.reason }));
   }
   if (story.matchingState !== 'done') return [notChecked(story)];
   return [noProblem(story)];
@@ -22,7 +22,6 @@ function notChecked({ payment, matchingState }) {
       (matchingState === 'waiting'
         ? 'We are comparing this with the bank now, and this page updates by itself.'
         : "Nobody has compared this with the bank yet, so we can't say where the money is."),
-    tone: 'open',
   };
 }
 
@@ -30,14 +29,13 @@ function noProblem(story) {
   const taken = bankTotal(story.events, 'bank.debit');
   const back = bankTotal(story.events, 'bank.credit');
   const text = taken === 0 ? nothingTaken(story) : moneyTaken(story, taken, back);
-  return text ? { title: 'No problem found', text, tone: 'good' } : UNCLEAR;
+  return text ? { title: 'No problem found', text } : UNCLEAR;
 }
 
 // The check found nothing, yet the records don't show why it's fine. Saying "fine" would be a guess.
 const UNCLEAR = {
   title: 'No problem found',
   text: 'The last check found no problem, but the records below may have changed since. Check this run again to be sure.',
-  tone: 'open',
 };
 
 function nothingTaken({ payment, otherPaymentIds }) {

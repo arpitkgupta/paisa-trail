@@ -10,7 +10,7 @@ import { METHODS } from '../lib/words.js';
 import { MoneyRecords } from './MoneyRecords.jsx';
 import { OtherTries } from './OtherTries.jsx';
 import { Refunds } from './Refunds.jsx';
-import { Timeline } from './Timeline.jsx';
+import { Trail } from './Trail.jsx';
 import { useStory } from './useStory.js';
 import { Verdict } from './Verdict.jsx';
 
@@ -19,7 +19,7 @@ export function StoryPage({ runId, paymentId }) {
   return (
     <>
       <RunNav runId={runId} current="payments" inside />
-      <PageHeading>What happened to this payment</PageHeading>
+      <PageHeading className="page-name">What happened to this payment</PageHeading>
       {story && <Story story={story} error={error} />}
       {!story && error && (
         <RunFailed error={error} onRetry={reload}>
@@ -37,31 +37,44 @@ export function StoryPage({ runId, paymentId }) {
 }
 
 function Story({ story, error }) {
-  const { runId, asOf, payment } = story;
+  const { runId, asOf, payment, matchingState } = story;
+  const amount = formatRupees(payment.amountPaise);
   return (
     <>
-      <div className="payment-facts">
-        <p>
-          <strong>{formatRupees(payment.amountPaise)}</strong>, {METHODS[payment.method] ?? payment.method}. Started{' '}
-          <Time at={payment.startedAt} />.
+      <div className="story-top">
+        <p className={isAllMissing(story) ? 'big-money missing' : 'big-money'} style={{ '--characters': amount.length }}>
+          {amount}
         </p>
+        <Verdict story={story} />
         <p className="muted small">
-          Simulated payment. Records judged as of <Time at={asOf} />.
+          Simulated payment, {METHODS[payment.method] ?? payment.method}. Started <Time at={payment.startedAt} />. Records
+          judged as of <Time at={asOf} />.
         </p>
         <p className="code">
           {payment.paymentId} for {payment.orderId}
         </p>
+        {error && (
+          <p className="notice" role="status">
+            The last refresh didn&apos;t work, so this may be old. {error.message}
+          </p>
+        )}
       </div>
-      {error && (
-        <p className="notice" role="status">
-          The last refresh didn&apos;t work, so this may be old. {error.message}
+      <section className="section" aria-labelledby="trail-heading">
+        <h2 id="trail-heading">The money&apos;s trail</h2>
+        <p className="muted">
+          What the shop, the payment company and the bank each recorded, oldest first.
+          {matchingState !== 'done' && " The bank's part isn't here until this run has been checked."}
         </p>
-      )}
-      <Verdict story={story} />
-      <Timeline events={story.events} matchingState={story.matchingState} />
+        <Trail story={story} />
+      </section>
       <Refunds story={story} />
       <OtherTries runId={runId} payment={payment} otherPaymentIds={story.otherPaymentIds} />
       <MoneyRecords movements={story.movements} />
     </>
   );
+}
+
+// Red is for missing money. When only a part of the amount is in question, the whole of it isn't red.
+function isAllMissing({ problems, payment }) {
+  return problems.some(({ amountPaise }) => amountPaise === payment.amountPaise);
 }

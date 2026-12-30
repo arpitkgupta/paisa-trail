@@ -7,7 +7,7 @@ import { refundTiming } from './refund-timing.js';
 export function Refunds({ story }) {
   const { refunds } = story;
   return (
-    <section className="panel" aria-labelledby="refunds-heading">
+    <section className="section" aria-labelledby="refunds-heading">
       <h2 id="refunds-heading">{refunds.length > 1 ? 'Refunds' : 'Refund'}</h2>
       {refunds.length === 0 ? (
         <p>No refund has been requested.</p>
@@ -24,36 +24,36 @@ export function Refunds({ story }) {
 
 function Refund({ refund, timing }) {
   return (
-    <li className="row">
-      <div className="row-name refund">
-        <Timing refund={refund} timing={timing} />
-        <p className="small">
-          Requested <Time at={refund.createdAt} />. The payment company says:{' '}
-          <Status code={refund.status} names={REFUND_STATUSES} />
-        </p>
-        <p className="code">{refund.refundId}</p>
-      </div>
-      <p className="row-money">{formatRupees(refund.amountPaise)}</p>
+    <li className="row refund">
+      <Timing refund={refund} timing={timing} />
+      <p className="refund-amount">{formatRupees(refund.amountPaise)}</p>
+      <p className="muted small">
+        Requested <Time at={refund.createdAt} />. The payment company says:{' '}
+        <Status code={refund.status} names={REFUND_STATUSES} />
+      </p>
+      <p className="code">{refund.refundId}</p>
     </li>
   );
 }
 
 const TIMINGS = {
-  arrived: ['good', 'Arrived on time'],
-  arrived_late: ['open', 'Arrived late'],
-  arrived_in_part: ['bad', 'Only part of it arrived'],
-  on_time: ['open', 'Not back yet, still on time'],
-  late: ['bad', 'Late'],
-  failed: ['bad', 'Failed'],
-  replaced: ['bad', 'Failed, then requested again'],
-  not_checked: ['open', 'Not checked with the bank yet'],
+  arrived: ['came-back', 'Arrived on time'],
+  arrived_late: ['came-back', 'Arrived late'],
+  arrived_in_part: ['missing', 'Only part of it arrived'],
+  on_time: ['', 'Not back yet, still on time'],
+  late: ['missing', 'Late'],
+  failed: ['missing', 'Failed'],
+  replaced: ['', 'Failed, then requested again'],
+  not_checked: ['', 'Not checked with the bank yet'],
 };
 
 function Timing({ refund, timing }) {
-  const [tone, name] = TIMINGS[timing];
+  const [colour, name] = TIMINGS[timing];
   return (
     <>
-      <p className={`status status-${tone}`}>{name}</p>
+      <p className={colour}>
+        <strong>{name}</strong>
+      </p>
       <p>
         {refund.arrivedAt && (
           <>

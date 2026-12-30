@@ -5,7 +5,7 @@ import { ACCOUNTS, EVENTS } from '../lib/words.js';
 // For someone who checks the books. Closed, so nobody else has to get past it.
 export function MoneyRecords({ movements }) {
   return (
-    <details className="panel">
+    <details className="section">
       <summary>Money records, for accountants</summary>
       <p className="small">
         These follow what the payment company says, not the bank. Each movement has two sides or more that add up to zero.
