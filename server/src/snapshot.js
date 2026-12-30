@@ -5,13 +5,9 @@ export async function readSnapshot(pool, read) {
   try {
     await connection.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     await connection.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
-    const result = await read(connection);
-    await connection.commit();
-    connection.release();
-    return result;
-  } catch (error) {
-    // Closing the connection ends the transaction, whatever state it's in.
-    connection.destroy();
-    throw error;
+    return await read(connection);
+  } finally {
+    // Nothing was written, so ending it with a rollback is the same as a commit.
+    await connection.rollback().then(() => connection.release(), () => connection.destroy());
   }
 }
