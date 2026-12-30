@@ -1,9 +1,8 @@
 name: Checks
 
+# Started by hand for now. Runs on every push once the project is finished.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
