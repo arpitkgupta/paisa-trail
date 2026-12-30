@@ -3,7 +3,8 @@
 **Your money left your account, but the order says "failed". Where is it?** Paisa Trail finds payments like that, shows
 what went wrong, and follows each refund until it reaches the bank.
 
-**Being built now.** There's no live version yet.
+An early version is online: https://web-production-c22ceb7b.up.railway.app. It collects the shop's orders and the payment
+company's messages. Comparing them with the bank's statement is being built now.
 
 ## Why it matters
 
@@ -16,13 +17,13 @@ them gets lost, the three stop agreeing, and someone has to work out by hand whe
 
 ## What it will do
 
-- **Find the problem:** compare the three records and pick out the payments that don't agree.
-- **Explain it:** show one payment's story in order, with the step that went wrong.
-- **Follow the refund:** say which refunds are on time and which are late.
+- Compare the three records and pick out the payments that don't agree.
+- Show one payment's story in order, with the step that went wrong.
+- Say which refunds are on time and which are late.
 
 You'll be able to try it without signing up: one button creates 1,000 payments, breaks some of them, and lets you watch the
 system find them. All payments are simulated. No real money or bank data is used.
 
 ## More detail
 
-[How it works inside](ARCHITECTURE.md)
+[How it works inside](ARCHITECTURE.md), and [how to run it on your own computer](docs/setup.md).

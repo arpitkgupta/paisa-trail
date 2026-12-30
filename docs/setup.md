@@ -43,3 +43,19 @@ npm run dev
 `npm run migrate` creates or updates the tables. Run it again after pulling new code.
 
 The dashboard is at http://localhost:5280 and the API at http://localhost:5281.
+
+## Putting it online
+
+One Node.js process can do everything: it answers the API, runs the workers and serves the built dashboard. The live copy
+runs on Railway with these settings:
+
+| Setting | Value |
+|---|---|
+| Build | `npm run build` |
+| Before each start of a new version | `npm run migrate` |
+| Start | `node server/src/index.js` |
+| Health check | `/api/health`, which also asks the database |
+
+It needs every setting in `.env.example`, set on the host, and a MySQL 8 that isn't open to the internet. If MySQL runs on
+another computer, also set `DB_SERVER_PUBLIC_KEY` to the text of `public_key.pem` from MySQL's data folder. Without it the
+server refuses to log in, because someone in between could pretend to be the database and learn the password.
