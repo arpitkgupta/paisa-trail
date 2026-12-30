@@ -3,10 +3,12 @@ import { healthRoute } from './health.js';
 import { ApiError, describeForLog, invalidJson, isDatabaseDown, runNotFound } from './intake/errors.js';
 import { intakeRoutes } from './intake/routes.js';
 import { readRoutes } from './read/routes.js';
+import { safetyHeaders, webPage } from './web-page.js';
 
-export function createApp({ pool, webhookSecret, onMessageSaved = () => {} }) {
+export function createApp({ pool, webhookSecret, onMessageSaved = () => {}, webFolder }) {
   const app = express();
   app.disable('x-powered-by');
+  app.use(safetyHeaders);
 
   // The answers change while messages arrive, so a browser must not keep one.
   app.use('/api', (req, res, next) => {
@@ -16,6 +18,7 @@ export function createApp({ pool, webhookSecret, onMessageSaved = () => {} }) {
   app.get('/api/health', healthRoute(pool));
   app.use(readRoutes(pool));
   app.use(intakeRoutes({ pool, webhookSecret, onMessageSaved }));
+  if (webFolder) app.use(webPage(webFolder));
 
   app.use(() => {
     throw new ApiError(404, 'NOT_FOUND', 'There is nothing at this address.');

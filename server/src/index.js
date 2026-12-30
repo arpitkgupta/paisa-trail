@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { createApp } from './app.js';
 import { createPool } from './database.js';
 import { loadSettings, SettingsError } from './settings.js';
@@ -8,11 +10,19 @@ import { startWorker } from './worker/worker.js';
 // Several, because most of a worker's time goes on waiting for the database.
 const WORKERS = 4;
 
+// Made by `npm run build`. While developing it may not exist: then Vite shows the page.
+const WEB_FOLDER = path.resolve(import.meta.dirname, '..', '..', 'web', 'dist');
+
 function start() {
   const settings = loadSettings();
   const pool = createPool(settings.db);
   const doorbell = createDoorbell();
-  const app = createApp({ pool, webhookSecret: settings.webhookSecret, onMessageSaved: doorbell.ring });
+  const app = createApp({
+    pool,
+    webhookSecret: settings.webhookSecret,
+    onMessageSaved: doorbell.ring,
+    webFolder: fs.existsSync(WEB_FOLDER) ? WEB_FOLDER : undefined,
+  });
   const server = app.listen(settings.port, (error) => {
     if (error) throw error;
     console.log(`API listening on http://localhost:${server.address().port}`);
