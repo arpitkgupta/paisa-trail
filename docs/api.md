@@ -28,6 +28,7 @@ Every error has one shape. `message` is safe to show on the page.
 | 400 | `INVALID_QUERY` | a filter, `limit` or `cursor` is wrong; the message names it |
 | 401 | `BAD_SIGNATURE` | the signature is missing or doesn't match |
 | 404 | `RUN_NOT_FOUND` | no run has this id |
+| 404 | `PAYMENT_NOT_FOUND` | this run has no payment with this id |
 | 404 | `NOT_FOUND` | nothing is at this address |
 | 413 | `BODY_TOO_LARGE` | the body is over the limit |
 | 500 | `SERVER_ERROR` | our mistake; the details go to the log, not to the answer |
@@ -55,10 +56,10 @@ The checks happen in this order: size, signature, JSON, fields, run. Nothing in 
 
 ### `POST /feeds/runs`: start a run
 
-Limit 16 KB. `label` is 1 to 100 characters.
+Limit 16 KB. `label` is 1 to 100 characters. `refundDueDays` is a whole number from 1 to 30, and may be left out: then it's 5.
 
 ```json
-{ "label": "seed 42", "asOf": "2026-12-30T00:00:00.000Z" }
+{ "label": "seed 42", "asOf": "2026-12-30T00:00:00.000Z", "refundDueDays": 5 }
 ```
 
 `201`:
@@ -148,7 +149,7 @@ The sender should send again, with the same `eventId`, after anything that isn't
 
 ### `POST /feeds/bank-lines`: the bank's statement
 
-**Phase 2. Not built yet**; the simulator already makes the data in this shape. Limit 1 MB, and 1 to 500 lines.
+Limit 1 MB, and 1 to 500 lines.
 
 ```json
 {
@@ -168,6 +169,23 @@ The sender should send again, with the same `eventId`, after anything that isn't
 One statement covers every customer, which real statements don't. `debit` means money left a customer's account; `credit`
 means it came back. `bankReference` may be `null`. The line doesn't say which payment it belongs to: that's what matching
 has to work out.
+
+A line never changes, so when a `lineId` comes again the first one is kept. The whole batch is saved or none of it.
+
+`200`: `{ "received": 1 }`
+
+### `POST /feeds/check`: compare the records
+
+Limit 16 KB. Asks for the run's three records to be compared. Send it after everything else.
+
+```json
+{ "runId": "run_5f0c1d9e7a3b48c2a6d4e8f01b2c3d4e" }
+```
+
+`202`: `{ "accepted": true }`
+
+The check starts once none of the run's messages is `waiting`; `parked` ones don't hold it up. Asking again is safe: the
+old result is replaced as a whole. Records sent after the check aren't in its result, so ask again after sending more.
 
 ## Payment states
 
@@ -249,19 +267,19 @@ No signature and no login. They only read. A run id in the wrong format gets `40
 }
 ```
 
-- `matching.state` is `not_run` or `done`. **Until phase 2 it's always `not_run`**: then `finishedAt` and `moneyAtRiskPaise`
-  are `null` and `problems` is `[]`. The page must say "not checked yet", not "no problems".
+- `matching.state` is `not_run`, `waiting` (asked for, not finished) or `done`. Until it's `done`, `finishedAt` and
+  `moneyAtRiskPaise` are `null` and `problems` is `[]`. The page must say "not checked yet", not "no problems".
 - When it's `done`, all six codes are there in this order, also with a count of 0.
 - An amount for a code is the money in question: the whole payment, debit or refund; for `DOUBLE_DEBIT` only the extra
   debit; for `AMOUNT_MISMATCH` only the difference.
-- `moneyAtRiskPaise` counts a payment once, at its largest problem, so it can be less than the amounts added up.
+- `moneyAtRiskPaise` counts an order once, so it can be less than the amounts added up. "The six problems" has the rule.
 
 ### `GET /api/runs/:runId/payments`
 
 | Query | Meaning |
 |---|---|
 | `status` | `created`, `failed` or `paid` |
-| `problem` | one of the six codes. Until phase 2 it finds nothing |
+| `problem` | one of the six codes: payments that a problem of this kind names |
 | `q` | a whole payment id or order id |
 | `limit` | 1 to 100, normally 50 |
 | `cursor` | `nextCursor` from the page before |
@@ -293,9 +311,158 @@ An empty value is the same as leaving it out. Newest `startedAt` first, then `pa
 - `nextCursor` is `null` on the last page. Treat it as text with no meaning. While messages are still arriving, a payment can
   move between pages.
 
-### One payment's story
+### `GET /api/runs/:runId/problems`
 
-Phase 2. Agreed here before step 2.C1 starts.
+What the check found, with the reason in a sentence. `code` is one of the six and may be left out; `limit` and `cursor` work
+as for payments. The order is the same every time.
+
+```json
+{
+  "problems": [
+    {
+      "code": "UNMATCHED",
+      "amountPaise": 49900,
+      "reason": "The bank took ₹499.00, and two payments fit it equally well. A person has to decide.",
+      "orderIds": ["ord_7Kd02mQx", "ord_Zt5bN1we"],
+      "paymentIds": ["pay_9sXb3Rk1", "pay_Lm20aQe7"],
+      "refundIds": [],
+      "lines": [
+        { "lineId": "line_c4Wn8Zp2", "direction": "debit", "amountPaise": 49900, "bankReference": null, "postedAt": "2026-12-28T09:14:30.000Z" }
+      ]
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+An `UNMATCHED` line can have no payment at all, so it can be missing from the payment list. This is where it's always found.
+
+### `GET /api/runs/:runId/payments/:paymentId`: one payment's story
+
+`404 PAYMENT_NOT_FOUND` when the run has no such payment.
+
+```json
+{
+  "runId": "run_5f0c1d9e7a3b48c2a6d4e8f01b2c3d4e",
+  "asOf": "2026-12-30T00:00:00.000Z",
+  "matchingState": "done",
+  "payment": { "paymentId": "pay_9sXb3Rk1", "bankReference": null },
+  "problems": [],
+  "refunds": [
+    {
+      "refundId": "rfd_Ha20cVn7",
+      "amountPaise": 49900,
+      "status": "created",
+      "bankReference": null,
+      "createdAt": "2026-12-28T10:00:00.000Z",
+      "updatedAt": "2026-12-28T10:00:00.000Z",
+      "dueAt": "2027-01-02T10:00:00.000Z",
+      "arrivedAt": null
+    }
+  ],
+  "otherPaymentIds": ["pay_Lm20aQe7"],
+  "events": [
+    {
+      "at": "2026-12-28T09:14:30.000Z",
+      "source": "bank",
+      "type": "bank.debit",
+      "amountPaise": 49900,
+      "refundId": null,
+      "lineId": "line_c4Wn8Zp2",
+      "matchedBy": "amount_and_time",
+      "missing": false
+    }
+  ],
+  "movements": [
+    {
+      "at": "2026-12-28T10:00:03.000Z",
+      "cause": "refund.created",
+      "refundId": "rfd_Ha20cVn7",
+      "entries": [
+        { "account": "payment_company", "amountPaise": -49900 },
+        { "account": "on_the_way_back", "amountPaise": 49900 }
+      ]
+    }
+  ]
+}
+```
+
+- `payment` has every field of the payment list, and `bankReference`. (Shortened above.)
+- `problems` are the ones that name this payment, in the shape of `/problems`.
+- `otherPaymentIds` are the other tries for the same order.
+- `movements` are in the order they were added; `at` is when we recorded them.
+- `events` are sorted by `at`, then in the order of this table, then by id. An order event has `refundId` and `lineId` `null`.
+
+| `type` | `source` | `at` |
+|---|---|---|
+| `order.created` | `shop` | the order's `createdAt` |
+| the six message types | `payment_company` | `occurredAt`; every saved message once, also ones still waiting |
+| `bank.debit`, `bank.credit` | `bank` | `postedAt` of a line matched to this payment or its refunds |
+| `order.pending`, `order.paid`, `order.failed` | `shop` | the order's `updatedAt`, with the status it has now |
+
+`matchedBy` is `reference` or `amount_and_time` on bank events, otherwise `null`. **The gap** is an event with `"missing": true`:
+something that should have happened and didn't. It has no `lineId`, and there is at most one for each problem:
+
+| Problem | The missing event | `at` |
+|---|---|---|
+| `DEBITED_NOT_CONFIRMED` | `order.paid` | the debit's `postedAt` |
+| `CONFIRMED_NOT_SETTLED` | `bank.debit` | `occurredAt` of the `payment.paid` message that decided the status |
+| `REFUND_LATE` | `bank.credit`, with the `refundId` | the refund's `dueAt` |
+
+## Money records
+
+Every movement of money is one row in `movements` with two or more rows in `entries` that add up to zero. They follow what
+the payment company **says**; the bank statement is compared with it separately.
+
+| Now | The money is with |
+|---|---|
+| the payment is `paid` | `payment_company`, and minus the same amount at `customer` |
+| a refund is `created` | `on_the_way_back`, and minus the same amount at `payment_company` |
+| a refund is `processed` | `customer`, and minus the same amount at `payment_company` |
+| a refund is `failed`, or the payment isn't `paid` | no movement: it adds up to nothing |
+
+After a payment is rebuilt, the worker compares where its money should be with what the entries add up to, and adds the
+difference as a new movement, in the same transaction. If there's no difference it adds nothing. So a repeated message adds
+nothing, the final totals don't depend on the order of arrival, and a correction is a new row that leaves the old one in place.
+`cause` is the status that made the movement, and `message_id` the message being handled.
+
+## Matching
+
+One line belongs to at most one payment; a payment can have several lines. A debit is compared with payments, a credit with
+refunds.
+
+1. **By reference.** Exactly one payment (or refund) has the line's `bankReference`: it's that one, whatever the amount. If
+   several have it, the line stays unmatched and names them.
+2. **By amount and time**, for lines still left. A payment or refund fits when it has no line yet, the amounts are equal, and
+   the line and it don't both have a reference. A debit must be posted between 5 minutes before the payment's `startedAt` and
+   24 hours after. A credit must be posted after the refund's `createdAt`. The two are matched only when the record is the
+   only one that fits the line **and** the line is the only one that fits the record.
+3. **What's left is `UNMATCHED`**, naming every payment that fits. We never guess.
+
+A refund is **late** when `asOf` is after its `createdAt` plus `refundDueDays` times 24 hours, and no credit is matched to it.
+At exactly that moment it isn't late. A `failed` refund is skipped when a newer refund for the same payment exists.
+
+The normal 5 days is our setting, not a law for every refund. It copies the "T + 5 days" in which the Reserve Bank of India wants money
+returned when an account was debited and the shop got no confirmation
+([circular of 20 September 2019](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693&Mode=0)). That circular counts
+calendar dates and is about failed payments. It doesn't cover refunds for payments that worked.
+
+### The six problems
+
+| Code | Raised when | Amount |
+|---|---|---|
+| `DEBITED_NOT_CONFIRMED` | a payment has a debit, its order isn't `paid` (or doesn't exist), and less came back than was taken | what hasn't come back |
+| `CONFIRMED_NOT_SETTLED` | the payment is `paid` and has no debit, and no unmatched line names it | the payment |
+| `DOUBLE_DEBIT` | an order's payments have two or more debits, and an extra one hasn't come back in full | the extra debits, less what came back |
+| `AMOUNT_MISMATCH` | the order, the payment and its debit don't show one amount, for a payment that is `paid` or has a debit; or a refund and its credit differ | the largest less the smallest |
+| `REFUND_LATE` | a refund is late, as above | the refund |
+| `UNMATCHED` | a bank line has no match | the line |
+
+- For `DOUBLE_DEBIT` the debit that counts as the right one is the earliest on a `paid` payment, or the earliest of all when none
+  is paid. It gives one problem per order, naming every debited payment. That order gets no `DEBITED_NOT_CONFIRMED` as well.
+- "Came back" means credits in the bank matched to that payment's refunds. A refund that's only asked for or sent doesn't count.
+- One payment can have several problems. A problem names the order, payments, refunds and lines it's about.
+- `moneyAtRiskPaise` counts an order once, at its largest problem, plus every `UNMATCHED` line.
 
 ## Addresses on the page
 
@@ -304,6 +471,8 @@ Phase 2. Agreed here before step 2.C1 starts.
 | `/` | what this is; no run is open |
 | `/runs/:runId` | the summary |
 | `/runs/:runId/payments?status=&problem=&q=` | the payment list; the filters are the same words as above |
+| `/runs/:runId/payments/:paymentId` | one payment's story |
+| `/runs/:runId/unmatched` | bank lines nobody could place |
 
 ## Tables
 
@@ -316,6 +485,12 @@ The files in `server/migrations/` are the exact version.
 | `messages` | one message, exactly as it came, and its place in the queue | `id`; unique `run_id, event_id` |
 | `payments` | one payment, rebuilt from its messages | `run_id, payment_id` |
 | `refunds` | one refund, rebuilt from its messages | `run_id, payment_id, refund_id` |
+| `bank_lines` | one line of the bank's statement | `run_id, line_id` |
+| `line_matches` | which payment or refund a line belongs to | `run_id, line_id` |
+| `problems` | one problem the check found | `run_id, problem_no` |
+| `problem_records` | one order, payment, refund or line a problem is about | `run_id, problem_no, kind, record_id` |
+| `movements` | one movement of money | `id`; unique `message_id, refund_id` |
+| `entries` | one side of a movement | `movement_id, account` |
 
 Deleting a run deletes everything in it. A payment can arrive before its order, so nothing in the database forces the order to
-exist. Bank lines, money records and problems get their tables in phase 2.
+exist.
