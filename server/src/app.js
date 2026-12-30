@@ -5,7 +5,7 @@ import { intakeRoutes } from './intake/routes.js';
 import { readRoutes } from './read/routes.js';
 import { safetyHeaders, webPage } from './web-page.js';
 
-export function createApp({ pool, webhookSecret, onMessageSaved = () => {}, webFolder }) {
+export function createApp({ pool, webhookSecret, wakeWorkers = () => {}, webFolder }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(safetyHeaders);
@@ -17,7 +17,7 @@ export function createApp({ pool, webhookSecret, onMessageSaved = () => {}, webF
   });
   app.get('/api/health', healthRoute(pool));
   app.use(readRoutes(pool));
-  app.use(intakeRoutes({ pool, webhookSecret, onMessageSaved }));
+  app.use(intakeRoutes({ pool, webhookSecret, wakeWorkers }));
   if (webFolder) app.use(webPage(webFolder));
 
   app.use(() => {

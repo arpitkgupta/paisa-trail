@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createApp } from './app.js';
 import { createPool } from './database.js';
+import { checkNextRun } from './matching/check-run.js';
 import { loadSettings, SettingsError } from './settings.js';
 import { createDoorbell } from './worker/doorbell.js';
 import { updatePayment } from './worker/update-payment.js';
@@ -20,16 +21,18 @@ function start() {
   const app = createApp({
     pool,
     webhookSecret: settings.webhookSecret,
-    onMessageSaved: doorbell.ring,
+    wakeWorkers: doorbell.ring,
     webFolder: fs.existsSync(WEB_FOLDER) ? WEB_FOLDER : undefined,
   });
   const server = app.listen(settings.port, (error) => {
     if (error) throw error;
     console.log(`API listening on http://localhost:${server.address().port}`);
   });
-  const stopWorkers = Array.from({ length: WORKERS }, () => startWorker({ pool, handle: updatePayment, doorbell }));
+  const stopWorkers = Array.from({ length: WORKERS }, () =>
+    startWorker({ pool, handle: updatePayment, check: checkNextRun, doorbell }),
+  );
 
-  // Finish the requests and the messages in hand, and only then close the database.
+  // Finish the requests and the work in hand, and only then close the database.
   // "once" means a second Ctrl+C ends the process straight away.
   const stop = async () => {
     await new Promise((resolve) => server.close(resolve));

@@ -1,6 +1,6 @@
-// Lets the part that saves messages wake the workers in the same process, so they needn't keep asking the database.
-// A worker notes `rings` before it looks for a message. If the bell rang while it was looking, `after` says so at once,
-// and the message that came in between isn't missed.
+// Lets the part that saves messages and requests for a check wake the workers in the same process, so they needn't keep asking the database.
+// A worker notes `rings` before it looks for work. If the bell rang while it was looking, `after` says so at once,
+// and the work that came in between isn't missed.
 export function createDoorbell() {
   let rings = 0;
   let next = Promise.withResolvers();
