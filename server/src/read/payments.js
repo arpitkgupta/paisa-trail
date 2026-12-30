@@ -1,18 +1,9 @@
-import { ApiError } from '../intake/errors.js';
 import { isId, isTime } from '../intake/fields.js';
+import { PROBLEM_CODES } from '../matching/codes.js';
+import { makeCursor, readChoice, readCursor, readLimit, readProblemCode, readText } from './query.js';
 import { findRun } from './runs.js';
 
 const STATUSES = ['created', 'failed', 'paid'];
-const PROBLEMS = [
-  'DEBITED_NOT_CONFIRMED',
-  'CONFIRMED_NOT_SETTLED',
-  'DOUBLE_DEBIT',
-  'AMOUNT_MISMATCH',
-  'REFUND_LATE',
-  'UNMATCHED',
-];
-const NORMAL_LIMIT = 50;
-const MAX_LIMIT = 100;
 
 export function paymentsRoute(pool) {
   return async (req, res) => {
@@ -22,63 +13,31 @@ export function paymentsRoute(pool) {
   };
 }
 
-// Nothing looks for problems until phase 2, so no payment has one. And text that isn't an id can't be found: MySQL
-// even gives an error when it has to compare the id columns with text like "₹".
-function canMatch({ problem, q }) {
-  return !problem && (!q || isId(q, 'pay_') || isId(q, 'ord_'));
-}
+// Text that isn't an id can't be found: MySQL even gives an error when it has to compare the id columns with text
+// like "₹".
+const canMatch = ({ q }) => !q || isId(q, 'pay_') || isId(q, 'ord_');
 
 function readFilters(query) {
-  const limit = readText(query, 'limit');
-  const isLimit = limit === null || (/^\d{1,3}$/.test(limit) && Number(limit) >= 1 && Number(limit) <= MAX_LIMIT);
-  if (!isLimit) throw invalidQuery(`limit must be a whole number from 1 to ${MAX_LIMIT}.`);
   return {
     status: readChoice(query, 'status', STATUSES),
-    problem: readChoice(query, 'problem', PROBLEMS),
+    problem: readProblemCode(query, 'problem'),
     q: readText(query, 'q'),
-    limit: Number(limit ?? NORMAL_LIMIT),
-    after: readCursor(readText(query, 'cursor')),
+    limit: readLimit(query),
+    after: readCursor(query, ({ startedAt, paymentId }) =>
+      isTime(startedAt) && isId(paymentId, 'pay_') ? { startedAt: new Date(startedAt), paymentId } : null,
+    ),
   };
 }
 
-const invalidQuery = (message) => new ApiError(400, 'INVALID_QUERY', message);
+// The problems that name a payment. Until a check is done, the ones of an earlier check don't count.
+const PROBLEMS_OF_PAYMENT = `
+  FROM problem_records AS named
+  JOIN problems ON problems.run_id = named.run_id AND problems.problem_no = named.problem_no
+  JOIN runs ON runs.id = named.run_id AND runs.matching_state = 'done'
+  WHERE named.run_id = payments.run_id AND named.kind = 'payment' AND named.record_id = payments.payment_id`;
 
-// An empty value is the same as leaving it out. A name given twice arrives as a list.
-function readText(query, name) {
-  const value = query[name];
-  if (value === undefined || value === '') return null;
-  if (typeof value !== 'string') throw invalidQuery(`${name} can be given only once.`);
-  return value;
-}
-
-function readChoice(query, name, choices) {
-  const value = readText(query, name);
-  if (value !== null && !choices.includes(value)) {
-    throw invalidQuery(`${name} must be one of: ${choices.join(', ')}.`);
-  }
-  return value;
-}
-
-// The cursor says which payment the page before ended with. The next page starts right after that one, so payments
-// that were added in the meantime can't push others onto two pages, as they would with page numbers.
-function makeCursor(payment) {
-  const { startedAt, paymentId } = payment;
-  return Buffer.from(JSON.stringify({ startedAt, paymentId })).toString('base64url');
-}
-
-function readCursor(text) {
-  if (text === null) return null;
-  try {
-    const { startedAt, paymentId } = JSON.parse(Buffer.from(text, 'base64url').toString());
-    if (isTime(startedAt) && isId(paymentId, 'pay_')) return { startedAt: new Date(startedAt), paymentId };
-  } catch {
-    // Not JSON: refused below, like a cursor with the wrong things in it.
-  }
-  throw invalidQuery('cursor must be the nextCursor of the page before.');
-}
-
-async function findPage(pool, runId, { status, q, limit, after }) {
-  const { where, values } = makeConditions(runId, { status, q, after });
+async function findPage(pool, runId, { limit, ...filters }) {
+  const { where, values } = makeConditions(runId, filters);
   // One more than asked for, to know whether there's another page.
   const [rows] = await pool.query(
     `SELECT
@@ -92,6 +51,7 @@ async function findPage(pool, runId, { status, q, limit, after }) {
         WHERE refunds.run_id = payments.run_id AND refunds.payment_id = payments.payment_id
         ORDER BY refunds.created_at DESC, refunds.refund_id DESC
         LIMIT 1) AS refundStatus,
+       (SELECT GROUP_CONCAT(DISTINCT problems.code) ${PROBLEMS_OF_PAYMENT}) AS problemCodes,
        payments.started_at AS startedAt,
        payments.updated_at AS updatedAt
      FROM payments
@@ -103,18 +63,29 @@ async function findPage(pool, runId, { status, q, limit, after }) {
   );
   const page = rows.slice(0, limit);
   return {
-    payments: page.map(({ startedAt, updatedAt, ...row }) => ({ ...row, problems: [], startedAt, updatedAt })),
-    nextCursor: rows.length > limit ? makeCursor(page.at(-1)) : null,
+    payments: page.map(toJson),
+    nextCursor: rows.length > limit ? makeCursor(positionOf(page.at(-1))) : null,
   };
 }
 
+const positionOf = ({ startedAt, paymentId }) => ({ startedAt, paymentId });
+
+function toJson({ problemCodes, startedAt, updatedAt, ...row }) {
+  const codes = problemCodes?.split(',') ?? [];
+  return { ...row, problems: PROBLEM_CODES.filter((code) => codes.includes(code)), startedAt, updatedAt };
+}
+
 // Only fixed text goes into the SQL. Everything the visitor typed goes in as a value.
-function makeConditions(runId, { status, q, after }) {
+function makeConditions(runId, { status, problem, q, after }) {
   const conditions = ['payments.run_id = ?'];
   const values = [runId];
   if (status) {
     conditions.push('payments.status = ?');
     values.push(status);
+  }
+  if (problem) {
+    conditions.push(`EXISTS (SELECT 1 ${PROBLEMS_OF_PAYMENT} AND problems.code = ?)`);
+    values.push(problem);
   }
   if (q) {
     conditions.push('(payments.payment_id = ? OR payments.order_id = ?)');

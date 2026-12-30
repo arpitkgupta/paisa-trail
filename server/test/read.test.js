@@ -248,7 +248,7 @@ test('a wrong filter, limit or cursor gets 400 and is named', async () => {
 
 test('an unknown run and a badly written one both get 404', async () => {
   for (const id of [OTHER_RUN_ID, 'run_x', 'ord_7Kd02mQx', RUN_ID.toUpperCase(), `${RUN_ID}%20`, '%E0%A4%A', "'"]) {
-    for (const page of ['summary', 'payments']) {
+    for (const page of ['summary', 'payments', 'problems']) {
       const { status, body } = await get(`/api/runs/${id}/${page}`);
       assert.equal(status, 404, id);
       assert.equal(body.error.code, 'RUN_NOT_FOUND', id);
@@ -280,7 +280,7 @@ test('the pages say so when the database is down', async (t) => {
   const deadPool = createPool({ ...testDb, port: 1 });
   t.after(() => deadPool.end());
   address = await startServer(t, { pool: deadPool });
-  for (const page of ['summary', 'payments']) {
+  for (const page of ['summary', 'payments', 'problems']) {
     const { status, body } = await get(`/api/runs/${RUN_ID}/${page}`);
     assert.equal(status, 503);
     assert.equal(body.error.code, 'DATABASE_DOWN');
