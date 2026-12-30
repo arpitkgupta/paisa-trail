@@ -194,6 +194,7 @@ goes back.
   message of its own; its status is then `created`.
 - `startedAt` is the earliest `occurredAt` of the payment's messages, `updatedAt` the latest. Refund messages count.
 - A refund's `createdAt` and `updatedAt` are the same two things for that refund's messages.
+- A refund belongs to the payment in its message. If two payments name the same `refundId`, each has its own refund.
 - A refund can belong to a failed payment: that's how money taken by mistake comes back.
 
 ## Handling saved messages
@@ -314,7 +315,7 @@ The files in `server/migrations/` are the exact version.
 | `orders` | one shop order | `run_id, order_id` |
 | `messages` | one message, exactly as it came, and its place in the queue | `id`; unique `run_id, event_id` |
 | `payments` | one payment, rebuilt from its messages | `run_id, payment_id` |
-| `refunds` | one refund, rebuilt from its messages | `run_id, refund_id` |
+| `refunds` | one refund, rebuilt from its messages | `run_id, payment_id, refund_id` |
 
 Deleting a run deletes everything in it. A payment can arrive before its order, so nothing in the database forces the order to
 exist. Bank lines, money records and problems get their tables in phase 2.

@@ -1,23 +1,29 @@
 import { createApp } from './app.js';
 import { createPool } from './database.js';
 import { loadSettings, SettingsError } from './settings.js';
+import { createDoorbell } from './worker/doorbell.js';
 import { updatePayment } from './worker/update-payment.js';
 import { startWorker } from './worker/worker.js';
+
+// Several, because most of a worker's time goes on waiting for the database.
+const WORKERS = 4;
 
 function start() {
   const settings = loadSettings();
   const pool = createPool(settings.db);
-  const server = createApp({ pool, webhookSecret: settings.webhookSecret }).listen(settings.port, (error) => {
+  const doorbell = createDoorbell();
+  const app = createApp({ pool, webhookSecret: settings.webhookSecret, onMessageSaved: doorbell.ring });
+  const server = app.listen(settings.port, (error) => {
     if (error) throw error;
     console.log(`API listening on http://localhost:${server.address().port}`);
   });
-  const stopWorker = startWorker({ pool, handle: updatePayment });
+  const stopWorkers = Array.from({ length: WORKERS }, () => startWorker({ pool, handle: updatePayment, doorbell }));
 
-  // Finish the requests and the message in hand, and only then close the database.
+  // Finish the requests and the messages in hand, and only then close the database.
   // "once" means a second Ctrl+C ends the process straight away.
   const stop = async () => {
     await new Promise((resolve) => server.close(resolve));
-    await stopWorker();
+    await Promise.all(stopWorkers.map((stopWorker) => stopWorker()));
     await pool.end();
     console.log('Stopped');
   };

@@ -1,7 +1,8 @@
 import mysql from 'mysql2/promise';
 
 export function createPool(db) {
-  const pool = mysql.createPool({ ...db, connectTimeout: 3000, timezone: 'Z' });
+  // Unused connections are closed after half a minute. An open one would keep free hosting awake all day.
+  const pool = mysql.createPool({ ...db, connectTimeout: 3000, timezone: 'Z', maxIdle: 0, idleTimeout: 30_000 });
   // MySQL's own clock functions follow the session's time zone, so every connection is set to UTC.
   pool.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
   return pool;

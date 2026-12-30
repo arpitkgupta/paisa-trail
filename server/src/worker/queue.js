@@ -16,6 +16,16 @@ export async function claimMessage(connection) {
   return message;
 }
 
+// Milliseconds until the next waiting message is due, or null when nothing waits. Zero or less means one is due but
+// another worker is holding it.
+export async function nextDueIn(pool) {
+  const [[{ ms }]] = await pool.query(
+    `SELECT TIMESTAMPDIFF(MICROSECOND, NOW(3), MIN(next_attempt_at)) DIV 1000 AS ms
+     FROM messages WHERE state = 'waiting'`,
+  );
+  return ms;
+}
+
 export async function markDone(connection, id) {
   await connection.query(
     `UPDATE messages SET state = 'done', attempts = attempts + 1, last_error = NULL, finished_at = NOW(3)

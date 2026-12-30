@@ -4,7 +4,7 @@ import { ApiError, describeForLog, invalidJson, isDatabaseDown, runNotFound } fr
 import { intakeRoutes } from './intake/routes.js';
 import { readRoutes } from './read/routes.js';
 
-export function createApp({ pool, webhookSecret }) {
+export function createApp({ pool, webhookSecret, onMessageSaved = () => {} }) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -15,7 +15,7 @@ export function createApp({ pool, webhookSecret }) {
   });
   app.get('/api/health', healthRoute(pool));
   app.use(readRoutes(pool));
-  app.use(intakeRoutes({ pool, webhookSecret }));
+  app.use(intakeRoutes({ pool, webhookSecret, onMessageSaved }));
 
   app.use(() => {
     throw new ApiError(404, 'NOT_FOUND', 'There is nothing at this address.');

@@ -74,18 +74,4 @@ async function saveRefunds(connection, runId, paymentId, refunds) {
        updated_at = new.updated_at`,
     [rows],
   );
-  await checkOwner(connection, runId, paymentId, refunds);
-}
-
-// A refund belongs to one payment. If two payments claim it, moving it to whichever came last would hide the mistake,
-// so the message fails, everything above is undone, and it ends up parked for a person.
-async function checkOwner(connection, runId, paymentId, refunds) {
-  const ids = refunds.map((refund) => refund.refundId);
-  const [strangers] = await connection.query(
-    'SELECT refund_id FROM refunds WHERE run_id = ? AND refund_id IN (?) AND payment_id <> ?',
-    [runId, ids, paymentId],
-  );
-  if (strangers.length > 0) {
-    throw Object.assign(new Error('A refund is claimed by two payments'), { code: 'REFUND_OF_ANOTHER_PAYMENT' });
-  }
 }

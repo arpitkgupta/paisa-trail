@@ -253,20 +253,22 @@ test('the same payment id in two runs is two payments', async () => {
   ]);
 });
 
-test('a refund claimed by a second payment fails, and the first payment keeps it', async () => {
-  const stranger = {
+test('two payments that name the same refund each keep it, whichever message comes first', async () => {
+  const other = {
     ...refundSent,
-    eventId: 'evt_stranger',
-    payment: { ...refundSent.payment, paymentId: 'pay_stranger' },
+    eventId: 'evt_otherPay',
+    payment: { ...refundSent.payment, paymentId: 'pay_otherOne' },
   };
-  await saveMessages(pool, [refundAsked, stranger]);
-  while (await handleOne());
+  for (const order of [[refundAsked, other], [other, refundAsked]]) {
+    await pool.query('DELETE FROM runs');
+    await addRun(pool);
+    await saveMessages(pool, order);
+    while (await handleOne());
 
-  const [first, second] = await messageRows(pool);
-  assert.equal(first.state, 'done');
-  assert.equal(second.last_error, 'REFUND_OF_ANOTHER_PAYMENT');
-  assert.deepEqual((await refunds()).map((row) => [row.payment_id, row.status]), [['pay_9sXb3Rk1', 'created']]);
-  assert.deepEqual((await payments()).map((row) => row.payment_id), ['pay_9sXb3Rk1']);
+    await assertAllDone();
+    const rows = (await refunds()).map((row) => [row.payment_id, row.status]).sort();
+    assert.deepEqual(rows, [['pay_9sXb3Rk1', 'created'], ['pay_otherOne', 'processed']]);
+  }
 });
 
 test('a saved message that can not be read fails with a code and changes nothing', async () => {

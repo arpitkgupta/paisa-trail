@@ -4,11 +4,13 @@ import { check, readAmount, readBankReference, readChoice, readId, readObject, r
 const PAYMENT_TYPES = ['payment.created', 'payment.paid', 'payment.failed'];
 const REFUND_TYPES = ['refund.created', 'refund.processed', 'refund.failed'];
 
-export function saveMessageRoute(pool) {
+// onSaved runs after the message is safe in the database, to wake the workers.
+export function saveMessageRoute(pool, onSaved) {
   return async (req, res) => {
     const message = readMessage(req.json);
     const isNew = await saveMessage(pool, message, req.body);
     res.json({ received: true, duplicate: !isNew });
+    if (isNew) onSaved();
   };
 }
 

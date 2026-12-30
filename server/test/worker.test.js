@@ -5,6 +5,7 @@ import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createPool } from '../src/database.js';
+import { createDoorbell } from '../src/worker/doorbell.js';
 import { handleNextMessage, startWorker } from '../src/worker/worker.js';
 import { freshDatabase, testDb } from './helpers/database.js';
 import { addRun, paymentMessage } from './helpers/examples.js';
@@ -279,4 +280,54 @@ test('a worker with nothing to do asks once per waiting time, and stops at once'
   const before = Date.now();
   await slow();
   assert.ok(Date.now() - before < 1000);
+});
+
+// Counts what a worker asks the database, through the same pool.
+function countingQueries(t) {
+  const own = ownPool(t);
+  const count = { asked: 0 };
+  const getConnection = own.getConnection.bind(own);
+  own.getConnection = () => {
+    count.asked += 1;
+    return getConnection();
+  };
+  return { own, count };
+}
+
+test('a worker with a doorbell leaves the database alone until it rings', async (t) => {
+  const { own, count } = countingQueries(t);
+  const doorbell = createDoorbell();
+  const stop = startWorker({ pool: own, handle: handleAs('bell'), doorbell, idleMs: 10 });
+  await until('the first look', () => count.asked === 1);
+  await sleep(300);
+  assert.equal(count.asked, 1);
+
+  await saveMany(1);
+  doorbell.ring();
+  await until('the message to be done', async () => (await waitingCount()) === 0, 2000);
+  await stop();
+});
+
+test('a bell that rings while the worker is looking is not missed', async (t) => {
+  const own = ownPool(t);
+  const doorbell = createDoorbell();
+  const getConnection = own.getConnection.bind(own);
+  let looks = 0;
+  own.getConnection = async () => {
+    looks += 1;
+    // After the worker noted the count and before it has found nothing.
+    if (looks === 1) doorbell.ring();
+    return getConnection();
+  };
+  const stop = startWorker({ pool: own, handle: handleAs('bell'), doorbell, idleMs: 10 });
+  await until('a second look', () => looks === 2, 2000);
+  await stop();
+});
+
+test('a worker with a doorbell still tries a failed message again when it is due', async (t) => {
+  await saveMany(1);
+  await pool.query('UPDATE messages SET next_attempt_at = NOW(3) + INTERVAL 1 SECOND');
+  const stop = startWorker({ pool: ownPool(t), handle: handleAs('bell'), doorbell: createDoorbell(), idleMs: 10 });
+  await until('the message to be done', async () => (await waitingCount()) === 0, 4000);
+  await stop();
 });

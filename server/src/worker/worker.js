@@ -1,18 +1,25 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { describeForLog } from '../intake/errors.js';
-import { claimMessage, markDone, recordFailure } from './queue.js';
+import { claimMessage, markDone, nextDueIn, recordFailure } from './queue.js';
+
+// The longest a timer can run: about 24 days.
+const LONGEST_WAIT_MS = 2 ** 31 - 1;
 
 // Handles saved messages one at a time until it's stopped. `handle(connection, message)` does the real work, inside
 // the same transaction that marks the message done. Returns a function that lets the current message finish and then stops.
-export function startWorker({ pool, handle, idleMs = 500, databaseDownMs = 2000 }) {
+//
+// Without a doorbell it looks for a message every `idleMs`. With one it leaves the database alone until the bell rings or
+// a retry is due, so a site nobody is using can go to sleep.
+export function startWorker({ pool, handle, doorbell, idleMs = 500, databaseDownMs = 2000 }) {
   const stopping = new AbortController();
   const finished = run();
 
   async function run() {
     while (!stopping.signal.aborted) {
+      const seen = doorbell?.rings;
       try {
         const foundOne = await handleNextMessage(pool, handle);
-        if (!foundOne) await wait(idleMs);
+        if (!foundOne) await (doorbell ? waitForBell(seen) : wait(idleMs));
       } catch (error) {
         console.error(`Worker: trying again in ${databaseDownMs} ms\n${describeForLog(error)}`);
         await wait(databaseDownMs);
@@ -21,7 +28,14 @@ export function startWorker({ pool, handle, idleMs = 500, databaseDownMs = 2000 
   }
 
   // Stopping ends the wait early, and that isn't an error.
-  const wait = (ms) => sleep(ms, undefined, { signal: stopping.signal }).catch(() => {});
+  const wait = (ms, signal = stopping.signal) => sleep(ms, undefined, { signal }).catch(() => {});
+
+  async function waitForBell(seen) {
+    const dueIn = await nextDueIn(pool);
+    const bell = new AbortController();
+    doorbell.after(seen).then(() => bell.abort());
+    await wait(dueIn === null ? LONGEST_WAIT_MS : Math.max(dueIn, idleMs), AbortSignal.any([stopping.signal, bell.signal]));
+  }
 
   return async function stop() {
     stopping.abort();
