@@ -16,11 +16,10 @@ export function UnmatchedPage({ runId }) {
   return (
     <>
       <RunNav runId={runId} current="summary" inside />
-      <PageHeading>Bank lines with no payment</PageHeading>
-      {summary && <p className="muted run-label">Simulated run: {summary.label}.</p>}
-      <p className="intro">
+      <PageHeading className="page-title">Bank lines with no payment</PageHeading>
+      <p className="lead">
         These are on the bank&apos;s statement, but we can&apos;t tell which payment they belong to. We don&apos;t guess
-        with money, so a person needs to look.
+        with money, so a person needs to look.{summary && ` Simulated run: ${summary.label}.`}
       </p>
       {summary && <Lines runId={runId} matching={summary.matching} />}
       {!summary && error && <RunFailed error={error} onRetry={reload} />}
@@ -70,7 +69,8 @@ function BankLine({ runId, problem }) {
   const { reason, paymentIds, lines } = problem;
   const [line] = lines;
   return (
-    <li className="panel">
+    <li className="bank-line">
+      <LooseEnd />
       <h2>
         {formatRupees(line.amountPaise)} {line.direction === 'debit' ? 'taken from a customer' : 'returned to a customer'}
       </h2>
@@ -88,5 +88,16 @@ function BankLine({ runId, problem }) {
         {line.lineId}, {line.bankReference ? `reference ${line.bankReference}` : 'no reference number'}
       </p>
     </li>
+  );
+}
+
+// The trail starts at the bank and leads nowhere.
+function LooseEnd() {
+  return (
+    <svg className="loose-end" width="90" height="24" aria-hidden="true">
+      <path className="loose-line" d="M12 12H48" />
+      <path className="loose-line loose-line-lost" d="M56 12H88" />
+      <circle className="node" cx="12" cy="12" r="7" />
+    </svg>
   );
 }

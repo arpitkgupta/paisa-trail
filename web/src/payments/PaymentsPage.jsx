@@ -17,8 +17,8 @@ export function PaymentsPage({ runId, filters }) {
   return (
     <>
       <RunNav runId={runId} current="payments" />
-      <PageHeading>Payments</PageHeading>
-      {summary && <p className="muted run-label">Simulated run: {summary.label}. Newest first.</p>}
+      <PageHeading className="page-title">Payments</PageHeading>
+      {summary && <p className="muted">Simulated run: {summary.label}. Newest first.</p>}
       <Filters runId={runId} filters={filters} />
       {matchingState === 'not_run' && (
         <p className="notice">These payments haven&apos;t been checked for problems yet.</p>
@@ -42,7 +42,7 @@ export function PaymentsPage({ runId, filters }) {
       )}
       {/* Each set of filters gets a list of its own. When the filters change, the old list is gone, so an answer
           that comes late has nowhere to appear. The same goes for a finished check. The list waits for the summary:
-          rows loaded before a check finished would otherwise be labelled "None found". */}
+          rows loaded before a check finished would otherwise be labelled "No problem found". */}
       {summary || error ? (
         <PaymentList
           key={`${paymentsAddress(runId, filters)} ${summary?.matching.finishedAt}`}

@@ -1,17 +1,17 @@
-import { useSyncExternalStore } from 'react';
 import { Link } from '../components/Link.jsx';
 import { ListEnd } from '../components/ListEnd.jsx';
 import { RunFailed } from '../components/RunFailed.jsx';
 import { Empty, Loading } from '../components/States.jsx';
 import { paymentsAddress } from '../lib/address.js';
-import { PaymentCards } from './PaymentCards.jsx';
+import { useMedia } from '../lib/useMedia.js';
+import { PaymentRows } from './PaymentRows.jsx';
 import { PaymentTable } from './PaymentTable.jsx';
 import { usePaymentPages } from './usePaymentPages.js';
 
 export function PaymentList({ runId, filters, matchingState }) {
   const pages = usePaymentPages(runId, filters);
   const { items: payments, error, isLoading, tryAgain } = pages;
-  const isWide = useIsWide();
+  const isWide = useMedia('(min-width: 64rem)');
 
   if (payments.length === 0) {
     if (isLoading) return <Loading>Loading payments…</Loading>;
@@ -19,7 +19,7 @@ export function PaymentList({ runId, filters, matchingState }) {
     return <NothingFound runId={runId} filters={filters} matchingState={matchingState} />;
   }
 
-  const View = isWide ? PaymentTable : PaymentCards;
+  const View = isWide ? PaymentTable : PaymentRows;
   return (
     <section className="payments" aria-label="Payments">
       <View runId={runId} payments={payments} matchingState={matchingState} />
@@ -39,17 +39,5 @@ function NothingFound({ runId, filters, matchingState }) {
       {q && <p>The search needs the whole id. Capital and small letters are different.</p>}
       <Link href={paymentsAddress(runId)}>Show all payments</Link>
     </Empty>
-  );
-}
-
-const wideScreen = window.matchMedia('(min-width: 64rem)');
-
-function useIsWide() {
-  return useSyncExternalStore(
-    (onChange) => {
-      wideScreen.addEventListener('change', onChange);
-      return () => wideScreen.removeEventListener('change', onChange);
-    },
-    () => wideScreen.matches,
   );
 }
