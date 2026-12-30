@@ -14,7 +14,7 @@ export function SummaryPage({ runId }) {
   return (
     <>
       <RunNav runId={runId} current="summary" />
-      <PageHeading>Summary</PageHeading>
+      <PageHeading className="page-name">Money at risk</PageHeading>
       {summary && <Summary summary={summary} error={error} reload={reload} />}
       {!summary && error && <RunFailed error={error} onRetry={reload} />}
       {!summary && !error && <Loading>Loading this run…</Loading>}
@@ -26,9 +26,6 @@ function Summary({ summary, error, reload }) {
   const { runId, label, asOf, messages, payments } = summary;
   return (
     <>
-      <p className="muted run-label">
-        Simulated run: {label}. Records judged as of <Time at={asOf} />.
-      </p>
       {error && (
         <p className="notice" role="status">
           The last refresh didn&apos;t work, so these figures may be old. {error.message}
@@ -52,6 +49,9 @@ function Summary({ summary, error, reload }) {
         </>
       )}
       <Messages messages={messages} />
+      <p className="muted small">
+        Simulated run: {label}. Records judged as of <Time at={asOf} />.
+      </p>
     </>
   );
 }

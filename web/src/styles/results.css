@@ -63,3 +63,159 @@
 .movement dd {
   margin-left: auto;
 }
+
+/* The summary */
+
+.risk {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: -0.75rem;
+}
+
+.risk > p:not(.big-money) {
+  max-width: 44rem;
+}
+
+/* The whole row can be pressed, but only its name is read as the link. */
+.row-link {
+  font-size: 1.1875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.row:has(> .row-link),
+.problem {
+  position: relative;
+}
+
+.row:has(.row-link):hover {
+  background: #dfe8dc;
+}
+
+.row-link:focus-visible {
+  outline: none;
+}
+
+.row-link:focus-visible::after {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.problem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.problem-what {
+  grid-column: 1 / -1;
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 4px;
+}
+
+.marks:empty {
+  display: none;
+}
+
+.marks i {
+  width: 8px;
+  height: 14px;
+  background: var(--missing);
+}
+
+.problem-count {
+  color: var(--muted);
+}
+
+.problem-amount {
+  font-size: 1.1875rem;
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.problem-none .row-link,
+.problem-none .problem-amount {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.status-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+.status-row .problem-count {
+  grid-row: 2;
+}
+
+.status-row .problem-amount {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.status-total {
+  border-top: 2px solid var(--ink);
+}
+
+.messages {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.messages h2 {
+  font-size: inherit;
+  font-stretch: 100%;
+}
+
+@media (min-width: 48rem) {
+  .problem-count {
+    white-space: nowrap;
+  }
+
+  .problem {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(5.5rem, auto) minmax(8.5rem, auto);
+    align-items: center;
+  }
+
+  .problem-what,
+  .marks {
+    grid-column: auto;
+  }
+
+  .marks:empty {
+    display: block;
+  }
+
+  .problem-count {
+    text-align: right;
+  }
+
+  .status-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(10rem, auto);
+  }
+
+  .status-row .problem-count {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .status-row .problem-amount {
+    grid-column: 3;
+  }
+}

@@ -6,8 +6,7 @@ export function MoneyAtRisk({ summary }) {
 
   if (matching.state === 'waiting') {
     return (
-      <section className="panel" aria-labelledby="risk-heading">
-        <h2 id="risk-heading">Money at risk</h2>
+      <div className="risk">
         <p className="big-answer" role="status">
           Checking now
         </p>
@@ -15,28 +14,26 @@ export function MoneyAtRisk({ summary }) {
           We are comparing the shop&apos;s orders, the payment company&apos;s messages and the bank&apos;s statement. This
           page updates by itself when the check is done.
         </p>
-      </section>
+      </div>
     );
   }
   if (matching.state !== 'done') {
     return (
-      <section className="panel" aria-labelledby="risk-heading">
-        <h2 id="risk-heading">Money at risk</h2>
+      <div className="risk">
         <p className="big-answer">Not checked yet</p>
         <p>
           The shop&apos;s orders, the payment company&apos;s messages and the bank&apos;s statement haven&apos;t been
           compared for this run, so we can&apos;t say yet whether any money is stuck.
         </p>
-      </section>
+      </div>
     );
   }
 
   const amount = formatRupees(moneyAtRiskPaise);
   const problemCount = problems.reduce((sum, problem) => sum + problem.count, 0);
   return (
-    <section className="panel" aria-labelledby="risk-heading">
-      <h2 id="risk-heading">Money at risk</h2>
-      <p className={moneyAtRiskPaise > 0 ? 'big-money money-lost' : 'big-money'} style={{ '--characters': amount.length }}>
+    <div className="risk">
+      <p className={moneyAtRiskPaise > 0 ? 'big-money missing' : 'big-money'} style={{ '--characters': amount.length }}>
         {amount}
       </p>
       <p>
@@ -50,6 +47,6 @@ export function MoneyAtRisk({ summary }) {
         Checked <Time at={matching.finishedAt} />.
         {messages.waiting > 0 && ' Messages are still arriving, so this may change.'}
       </p>
-    </section>
+    </div>
   );
 }
