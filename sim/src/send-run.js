@@ -3,7 +3,7 @@ import { OptionsError } from './options.js';
 import { planDeliveries } from './plan-deliveries.js';
 import { NoAnswerError, RefusedError, postSigned } from './signed-post.js';
 
-const ORDERS_PER_BATCH = 500;
+const RECORDS_PER_BATCH = 500;
 
 export const SENDING_DEFAULTS = {
   // How many messages may be waiting for an answer at the same time.
@@ -30,10 +30,10 @@ async function startRun(url, run, settings) {
   return answer.runId;
 }
 
-async function sendOrders(url, runId, orders, settings) {
-  for (let start = 0; start < orders.length; start += ORDERS_PER_BATCH) {
-    const batch = orders.slice(start, start + ORDERS_PER_BATCH);
-    await postSigned(`${url}/feeds/orders`, { runId, orders: batch }, settings);
+async function sendBatches(address, runId, listName, records, settings) {
+  for (let start = 0; start < records.length; start += RECORDS_PER_BATCH) {
+    const batch = records.slice(start, start + RECORDS_PER_BATCH);
+    await postSigned(address, { runId, [listName]: batch }, settings);
   }
 }
 
@@ -71,15 +71,17 @@ async function sendMessages(url, runId, deliveries, settings) {
   return result;
 }
 
-// Starts a run on the server and sends it the orders, then the messages. Bank lines are not sent: their endpoint is
-// phase 2. `onRunStarted` hears the run id first, so the page can be opened while messages are still going out.
+// Starts a run on the server, sends it the orders, the messages and the bank's statement, and asks for the three to be
+// compared. The check is asked for last, so nothing is missing from it. `onRunStarted` hears the run id first, so the page can be opened while messages are still going out.
 export async function sendRun(data, { url, secret, seed, delivery, onRunStarted = () => {}, ...given }) {
   const settings = { ...SENDING_DEFAULTS, ...given, secret };
   checkSending(settings);
   const deliveries = planDeliveries(data.messages, seed, delivery);
   const runId = await startRun(url, data.run, settings);
   onRunStarted(runId);
-  await sendOrders(url, runId, data.orders, settings);
+  await sendBatches(`${url}/feeds/orders`, runId, 'orders', data.orders, settings);
   const result = await sendMessages(url, runId, deliveries, settings);
+  await sendBatches(`${url}/feeds/bank-lines`, runId, 'lines', data.bankLines, settings);
+  await postSigned(`${url}/feeds/check`, { runId }, settings);
   return { runId, planned: deliveries.length, ...result };
 }

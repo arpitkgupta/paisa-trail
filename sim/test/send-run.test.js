@@ -71,7 +71,7 @@ test('every request is signed over its exact bytes', async (t) => {
   }
 });
 
-test('the run is started first, then orders in batches of at most 500, then messages with the run id', async (t) => {
+test('the run is started first, then orders, messages, bank lines and the check', async (t) => {
   const receiver = await startReceiver(t);
   // All the orders, to fill more than one batch, but only some messages, to be quick.
   await send({ ...data, messages: data.messages.slice(0, 50) }, receiver);
@@ -88,7 +88,13 @@ test('the run is started first, then orders in batches of at most 500, then mess
   for (const { json } of receiver.sentTo('/webhooks/payments')) {
     assert.deepEqual(json, { ...original.get(json.eventId), runId: 'run_TestReceiver01' });
   }
-  assert.ok(receiver.requests.every((request) => !request.path.includes('bank-lines')));
+
+  const lineBatches = receiver.sentTo('/feeds/bank-lines').map((request) => request.json);
+  assert.deepEqual(lineBatches.flatMap((batch) => batch.lines), data.bankLines);
+  assert.ok(lineBatches.every((batch) => batch.lines.length <= 500 && batch.runId === 'run_TestReceiver01'));
+  assert.ok(paths.lastIndexOf('/webhooks/payments') < paths.indexOf('/feeds/bank-lines'));
+  assert.equal(paths.at(-1), '/feeds/check');
+  assert.deepEqual(receiver.requests.at(-1).json, { runId: 'run_TestReceiver01' });
 });
 
 test('no more messages are in flight than allowed', { timeout: 10_000 }, async (t) => {

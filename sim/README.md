@@ -13,8 +13,8 @@ node sim/src/cli.js write --seed 42 --payments 1000
 node sim/src/cli.js send --url http://localhost:5281
 ```
 
-`write` makes the files. `send` makes the same files, then starts a new run on a running server and sends it the orders and
-messages. It needs the server's `WEBHOOK_SECRET`, from the environment or from `.env` in the main folder. At the end it
+`write` makes the files. `send` makes the same files, then starts a new run on a running server, sends it the three records and asks
+for them to be compared. It needs the server's `WEBHOOK_SECRET`, from the environment or from `.env` in the main folder. At the end it
 prints the run's id and the page's address.
 
 **What to make**
@@ -24,7 +24,7 @@ prints the run's id and the page's address.
 | `--seed` | the same seed and options give the same bytes, on any machine | 42 |
 | `--payments` | how many payments, up to 100,000 | 1000 |
 | `--as-of` | the moment the records are judged at, in UTC. Payments start in the 30 days before it | 2026-12-30T00:00:00.000Z |
-| `--refund-due-days` | how long a refund may take. **A placeholder, not a quoted rule** | 5 |
+| `--refund-due-days` | how many days a refund may take. Sent with the run, so the check uses the same number | 5 |
 | `--rate CODE=0.02` | how many of one problem: 0.02 of 1,000 payments is 20. Can be repeated | see `--help` |
 | `--look-alikes` | how many harmless things that look like a problem, counted the same way | 0.05 |
 | `--clean` | no problems or look-alikes, except the ones given a rate | off |
@@ -49,7 +49,7 @@ a 4xx it isn't sent again. The command lists what wasn't delivered and ends with
 
 | File | What's in it |
 |---|---|
-| `run.json` | the label and `asOf` |
+| `run.json` | the label, `asOf` and the days a refund may take |
 | `orders.json`, `messages.json`, `bank-lines.json` | the three records, in the shapes of `docs/api.md`, without a run id |
 | `answers.json` | what was planted. Only the scoring may read it, never the matching |
 
@@ -92,4 +92,3 @@ seed 42 with a saved fingerprint, so a machine that makes different data is noti
 - A bank line appears within a minute of the payment. Real statements can take days, so there is no "paid, but the bank
   line is still on its way" case.
 - How often things fail, the prices and the delays are made up. They aren't measured from a real shop.
-- Bank lines are written but not sent: the server's endpoint for them comes in phase 2.

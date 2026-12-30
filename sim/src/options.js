@@ -9,7 +9,7 @@ export const DEFAULTS = {
   seed: 42,
   payments: 1000,
   asOf: '2026-12-30T00:00:00.000Z',
-  // A placeholder until step 2.B4 settles the real number. It is not quoted from any rule.
+  // Our setting, sent with the run. docs/api.md says where the 5 comes from.
   refundDueDays: 5,
   // For each problem, how many to plant as a share of the number of payments: 0.02 of 1,000 payments is 20.
   rates: {

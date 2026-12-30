@@ -72,7 +72,7 @@ export function generate(givenOptions) {
   const { orders, messages, bankLines } = book.records;
   return {
     data: {
-      run: { label: `seed ${options.seed}, ${options.payments} payments`, asOf: options.asOf },
+      run: { label: `seed ${options.seed}, ${options.payments} payments`, asOf: options.asOf, refundDueDays: options.refundDueDays },
       orders: sortBy(orders, 'createdAt', 'orderId'),
       messages: sortBy(messages, 'occurredAt', 'eventId'),
       bankLines: sortBy(bankLines, 'postedAt', 'lineId'),

@@ -12,6 +12,8 @@ export async function startReceiver(t, reply = () => null) {
   function normalAnswer({ path, json }) {
     if (path === '/feeds/runs') return { status: 201, body: { runId: 'run_TestReceiver01' } };
     if (path === '/feeds/orders') return { status: 200, body: { received: json.orders.length } };
+    if (path === '/feeds/bank-lines') return { status: 200, body: { received: json.lines.length } };
+    if (path === '/feeds/check') return { status: 202, body: { accepted: true } };
     const duplicate = savedEvents.has(json.eventId);
     savedEvents.add(json.eventId);
     return { status: 200, body: { received: true, duplicate } };

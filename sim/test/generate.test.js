@@ -33,7 +33,7 @@ test('two runs with one seed write identical files, and another seed does not', 
 test('seed 42 gives the same bytes on every machine', async (t) => {
   const hash = createHash('sha256').update(await filesOf(t, {})).digest('hex');
 
-  assert.equal(hash, '01274c2c7706cf965faea54d850e6ced78b44929e8d9341aec427890c853457b');
+  assert.equal(hash, '53fd37e9c21d9a26bea7bc3187d1c3199608686aa9741a1c71abafc0e5771886');
 });
 
 test('makes exactly the number of payments asked for', () => {
