@@ -16,9 +16,13 @@
     "check-money": "node server/src/ledger/check.js",
     "migrate": "node server/src/run-migrations.js",
     "build": "npm run build --workspace web",
-    "test": "node --test --test-concurrency=1 \"server/test/**/*.test.js\" \"sim/test/**/*.test.js\" \"web/test/**/*.test.js\"",
+    "test": "node --test --test-concurrency=1 \"server/test/**/*.test.js\" \"sim/test/**/*.test.js\" \"web/test/**/*.test.js\" \"bench/test/**/*.test.js\"",
     "test:python": "python -m unittest discover -s python/tests -t python",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "bench:crash": "node bench/crash.mjs",
+    "bench:prove": "node bench/prove-crash-test.mjs",
+    "bench:speed": "node bench/speed.mjs",
+    "bench:list": "node bench/payment-list.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

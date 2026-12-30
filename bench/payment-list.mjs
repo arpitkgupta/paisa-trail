@@ -60,6 +60,8 @@ async function main() {
     // Everything is measured on one connection, because some of the settings belong to the connection.
     const connection = await pool.getConnection();
     console.log(await describeMachine(pool));
+    // Filling is faster without the indexes, and every set adds its own.
+    await useIndexes(connection, []);
     const startedAt = performance.now();
     // The small ones first and last, with the large one in the middle, so its rows aren't all fresh in memory.
     const middle = Math.floor(RUNS.length / 2);
@@ -121,16 +123,6 @@ async function pageQuery(pool, runId, query) {
   return { sql, values, rows: answer.payments.length };
 }
 
-// What the search would cost if it compared only the column its text belongs to. The text says which one: pay_ or ord_.
-// This is a proposal, not the server's code. When the server's SQL is no longer like this, the row disappears.
-const EITHER_ID = '(payments.payment_id = ? OR payments.order_id = ?)';
-
-function withOneId({ name, sql, values, rows }, column) {
-  if (!sql.includes(EITHER_ID)) return [];
-  const [runId, id, , ...rest] = values;
-  return [{ name: `${name}, comparing only ${column}`, rows, plans: {}, sql: sql.replace(EITHER_ID, `payments.${column} = ?`), values: [runId, id, ...rest] }];
-}
-
 async function makeCases(pool, connection) {
   const [bigRun, middleRun, smallRun] = ['large', 'middle', 'small'].map((size) => RUNS.find((run) => run.size === size));
   const bigId = bigRun.runId;
@@ -166,8 +158,6 @@ async function makeCases(pool, connection) {
   for (const [name, runId, query] of pages) cases.push({ name, plans: {}, ...(await pageQuery(pool, runId, query)) });
   const { caught } = await catchQueries(pool, storyRoute, { runId: bigId, paymentId });
   const otherTries = caught.find((q) => q.sql.includes('order_id = ? AND payment_id <> ?'));
-  const named = (name) => cases.find((one) => one.name === name);
-  cases.push(...withOneId(named('q=order id'), 'order_id'), ...withOneId(named('q=payment id'), 'payment_id'));
   return [...cases, { name: "story page: the order's other payments", plans: {}, rows: null, ...otherTries }];
 }
 
