@@ -33,8 +33,10 @@ function readOrder(value, index) {
 
 // One statement, so the whole batch is saved or none of it.
 // MySQL sets the columns from top to bottom, so updated_at must come last: the lines above compare with its old value.
+// Sorted, so that two batches with the same orders lock them in the same order and can't deadlock.
 async function saveOrders(pool, runId, orders) {
-  const rows = orders.map((o) => [runId, o.orderId, o.amountPaise, o.status, o.createdAt, o.updatedAt]);
+  const sorted = orders.toSorted((a, b) => (a.orderId < b.orderId ? -1 : a.orderId > b.orderId ? 1 : 0));
+  const rows = sorted.map((o) => [runId, o.orderId, o.amountPaise, o.status, o.createdAt, o.updatedAt]);
   try {
     await pool.query(
       `INSERT INTO orders (run_id, order_id, amount_paise, status, created_at, updated_at)

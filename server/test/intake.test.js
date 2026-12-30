@@ -264,6 +264,19 @@ test('for an order sent again, the later update is kept whatever the order of ar
   }
 });
 
+test('batches with the same orders, sent at the same moment in opposite directions, are all saved', async () => {
+  const batch = (minute) =>
+    Array.from({ length: 200 }, (_, i) =>
+      order({ orderId: `ord_${100000 + i}`, amountPaise: minute, updatedAt: `2026-12-28T09:${minute}:00Z` }),
+    );
+  const batches = Array.from({ length: 30 }, (_, i) => (i % 2 === 0 ? batch(10 + i) : batch(10 + i).reverse()));
+
+  const answers = await Promise.all(batches.map((orders) => send(ordersUrl, { runId: RUN_ID, orders })));
+
+  assert.ok(answers.every((answer) => answer.status === 200), 'no batch met a deadlock');
+  assert.ok((await savedOrders()).every(([, amountPaise]) => amountPaise === 39));
+});
+
 test('a batch with one wrong order saves none of them and says which one', async () => {
   const orders = [order({ orderId: 'ord_aaaaaa' }), order({ orderId: 'ord_bbbbbb', status: 'lost' })];
   const answer = await send(ordersUrl, { runId: RUN_ID, orders });
