@@ -5,7 +5,7 @@ import { startRefreshing } from '../src/lib/refresher.js';
 // Lets the answers that are ready be handled before the test goes on.
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-function setUp(t, answers) {
+function setUp(t, answers, options) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const seen = { loads: 0, answers: [], errors: [], hidden: false };
   const refresher = startRefreshing({
@@ -19,6 +19,7 @@ function setUp(t, answers) {
     expectsMore: (waiting) => waiting > 0,
     isHidden: () => seen.hidden,
     everyMs: 5000,
+    ...options,
   });
   const pass = async (ms) => {
     t.mock.timers.tick(ms);
@@ -59,6 +60,17 @@ test('a refresh that fails is reported and tried again', async (t) => {
   assert.deepEqual(seen.errors, ['down']);
   await pass(5000);
   assert.deepEqual(seen.answers, [20, 0]);
+});
+
+test('it can stop at the first failure, also when the tab is shown again', async (t) => {
+  const { seen, refresher, pass } = setUp(t, [20, new Error('down'), 0], { stopsOnError: true });
+  await settle();
+  await pass(5000);
+  await pass(60000);
+  refresher.visibilityChanged();
+  await settle();
+  assert.deepEqual(seen.errors, ['down']);
+  assert.equal(seen.loads, 2);
 });
 
 test('nothing is reported after it is stopped', async (t) => {

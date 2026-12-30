@@ -23,22 +23,64 @@ export function getProblems(runId, filters, signal) {
   return get(`/api${summaryAddress(runId)}/problems${writeQuery(filters)}`, signal);
 }
 
-// Every request the page makes goes through here.
-async function get(path, signal) {
-  let response;
-  try {
-    response = await send(path, signal);
-  } catch (error) {
-    if (signal.aborted) throw error;
-    throw new ApiError(UNREACHABLE);
-  }
-  return readAnswer(response);
+export function getDemoRun(runId, signal) {
+  return get(`/api/demo/runs/${encodeURIComponent(runId)}`, signal);
 }
 
-async function send(path, signal) {
+export function getHealth(signal) {
+  return get('/api/health', signal);
+}
+
+export function startDemoRun(signal) {
+  return ask('/api/demo/runs', {
+    signal,
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+}
+
+function get(path, signal) {
+  return ask(path, { signal, headers: { Accept: 'application/json' } });
+}
+
+const GIVE_UP_AFTER_MS = 30000;
+
+// Every request the page makes goes through here.
+async function ask(path, { signal, ...options }) {
+  const { signal: ownSignal, clear } = withTimeLimit(signal);
+  try {
+    const response = await send(path, { ...options, signal: ownSignal }).catch((error) => {
+      if (signal.aborted) throw error;
+      throw new ApiError(UNREACHABLE);
+    });
+    return await readAnswer(response);
+  } finally {
+    clear();
+  }
+}
+
+// Without a limit, one request that's never answered would leave the page waiting for ever.
+// AbortSignal.any would do this in one line, but phones from before 2024 don't have it.
+function withTimeLimit(signal) {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, GIVE_UP_AFTER_MS);
+  if (signal.aborted) stop();
+  signal.addEventListener('abort', stop);
+  return {
+    signal: controller.signal,
+    clear() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    },
+  };
+}
+
+async function send(path, options) {
   if (usesExamples) {
     const { exampleResponse } = await import('../example/respond.js');
-    return exampleResponse(path, signal);
+    return exampleResponse(path, options);
   }
-  return fetch(path, { signal, headers: { Accept: 'application/json' } });
+  return fetch(path, options);
 }

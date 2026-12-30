@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { startRefreshing } from './refresher.js';
 
-const REFRESH_EVERY_MS = 5000;
-
 // Loads one answer and keeps it fresh for as long as expectsMore(answer) is true. The answer stays on the page when a
 // later refresh fails; error says that it did. Both functions must stay the same between renders.
-export function useRefreshing(load, expectsMore) {
+export function useRefreshing(load, expectsMore, { everyMs = 5000, stopsOnError = false } = {}) {
   const [result, setResult] = useState({ answer: null, error: null });
   const [attempt, setAttempt] = useState(0);
 
@@ -16,14 +14,15 @@ export function useRefreshing(load, expectsMore) {
       onError: (error) => setResult((before) => ({ ...before, error })),
       expectsMore,
       isHidden: () => document.hidden,
-      everyMs: REFRESH_EVERY_MS,
+      everyMs,
+      stopsOnError,
     });
     document.addEventListener('visibilitychange', refresher.visibilityChanged);
     return () => {
       document.removeEventListener('visibilitychange', refresher.visibilityChanged);
       refresher.stop();
     };
-  }, [load, expectsMore, attempt]);
+  }, [load, expectsMore, everyMs, stopsOnError, attempt]);
 
   const reload = useCallback(() => {
     setResult({ answer: null, error: null });

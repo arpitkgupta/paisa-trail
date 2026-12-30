@@ -1,6 +1,6 @@
 // Loads something now, then again at a gentle pace for as long as the answer says there's more to come.
 // Only one request runs at a time, so an older answer can never land on top of a newer one.
-export function startRefreshing({ load, onAnswer, onError, expectsMore, isHidden, everyMs }) {
+export function startRefreshing({ load, onAnswer, onError, expectsMore, isHidden, everyMs, stopsOnError = false }) {
   const controller = new AbortController();
   let timer = null;
   let isLoading = false;
@@ -15,6 +15,7 @@ export function startRefreshing({ load, onAnswer, onError, expectsMore, isHidden
       onAnswer(answer);
     } catch (error) {
       if (controller.signal.aborted) return;
+      if (stopsOnError) moreToCome = false;
       onError(error);
     }
     isLoading = false;
