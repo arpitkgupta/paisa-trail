@@ -29,6 +29,11 @@ for (const name of Object.keys(complete)) {
   });
 }
 
+test('the database key is optional', () => {
+  assert.equal(readSettings(complete).db.serverPublicKey, undefined);
+  assert.equal(readSettings({ ...complete, DB_SERVER_PUBLIC_KEY: ' a key ' }).db.serverPublicKey, 'a key');
+});
+
 test('a short WEBHOOK_SECRET is refused without showing it', () => {
   assert.throws(() => readSettings({ ...complete, WEBHOOK_SECRET: 'too-short' }), {
     message: /WEBHOOK_SECRET must have at least 32 characters\nSet them/,

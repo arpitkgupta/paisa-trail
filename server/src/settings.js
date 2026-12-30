@@ -45,6 +45,7 @@ export function readSettings(env) {
       user: text('DB_USER'),
       password: text('DB_PASSWORD'),
       database: text('DB_NAME'),
+      serverPublicKey: env.DB_SERVER_PUBLIC_KEY?.trim() || undefined,
     },
   };
 
