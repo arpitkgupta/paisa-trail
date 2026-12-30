@@ -1,14 +1,28 @@
 import { createApp } from './app.js';
 import { createPool } from './database.js';
 import { loadSettings, SettingsError } from './settings.js';
+import { updatePayment } from './worker/update-payment.js';
+import { startWorker } from './worker/worker.js';
 
 function start() {
   const settings = loadSettings();
   const pool = createPool(settings.db);
-  createApp({ pool, webhookSecret: settings.webhookSecret }).listen(settings.port, (error) => {
+  const server = createApp({ pool, webhookSecret: settings.webhookSecret }).listen(settings.port, (error) => {
     if (error) throw error;
-    console.log(`API listening on http://localhost:${settings.port}`);
+    console.log(`API listening on http://localhost:${server.address().port}`);
   });
+  const stopWorker = startWorker({ pool, handle: updatePayment });
+
+  // Finish the requests and the message in hand, and only then close the database.
+  // "once" means a second Ctrl+C ends the process straight away.
+  const stop = async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await stopWorker();
+    await pool.end();
+    console.log('Stopped');
+  };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
 }
 
 try {
