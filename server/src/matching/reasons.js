@@ -28,13 +28,12 @@ export function confirmedNotSettled({ amountPaise }) {
   return `The payment company says ${money(amountPaise)} was paid, but the bank never shows that money being taken.`;
 }
 
-export function doubleDebit({ debitCount, extraPaise, missingPaise }) {
+export function doubleDebit({ debitCount, isPaid, extraPaise, missingPaise }) {
   const times = debitCount === 2 ? 'twice' : `${inWords(debitCount)} times`;
-  const missing =
-    missingPaise === extraPaise
-      ? `the extra ${money(extraPaise)} has not come back`
-      : `${money(missingPaise)} of the extra ${money(extraPaise)} has not come back`;
-  return `The bank took money ${times} for one order, and ${missing}.`;
+  const what = isPaid ? `the extra ${money(extraPaise)}` : money(extraPaise);
+  const missing = missingPaise === extraPaise ? what : `${money(missingPaise)} of ${what}`;
+  const order = isPaid ? 'one order' : 'one order that is not paid';
+  return `The bank took money ${times} for ${order}, and ${missing} has not come back.`;
 }
 
 export function paymentAmountMismatch({ order, payment, debits }) {

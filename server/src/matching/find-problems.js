@@ -5,7 +5,9 @@ import { isPastDue, refundDueAt } from './refund-due.js';
 // `matches` and `unmatched` are what matchLines returns.
 export function findProblems({ asOf, refundDueDays, orders, payments, refunds, matches, unmatched }) {
   const cases = collectCases({ orders, payments, refunds, matches });
-  const maybeSettled = new Set(unmatched.flatMap(({ fits }) => fits.map((fit) => fit.payment.paymentId)));
+  // A line nobody could place may be the money we're missing. Then "a person has to look" is all we can say.
+  const maybeDebited = new Set(unmatched.flatMap(({ fits }) => fits.filter((fit) => !fit.refund).map((fit) => fit.payment)));
+  const maybeArrived = new Set(unmatched.flatMap(({ fits }) => fits.map((fit) => fit.refund).filter(Boolean)));
   const doubleDebits = [...Map.groupBy(cases, ({ payment }) => payment.orderId).values()]
     .map(findDoubleDebit)
     .filter(Boolean);
@@ -16,10 +18,10 @@ export function findProblems({ asOf, refundDueDays, orders, payments, refunds, m
     ...cases.flatMap((one) => [
       // The double debit already says where that order's money is.
       ordersDebitedTwice.has(one.payment.orderId) ? null : findDebitedNotConfirmed(one),
-      maybeSettled.has(one.payment.paymentId) ? null : findConfirmedNotSettled(one),
+      maybeDebited.has(one.payment) ? null : findConfirmedNotSettled(one),
       findPaymentMismatch(one),
       ...one.refunds.map((refund) => findRefundMismatch(one, refund)),
-      ...one.refunds.map((refund) => findLateRefund(one, refund, { asOf, refundDueDays })),
+      ...one.refunds.filter(({ record }) => !maybeArrived.has(record)).map((refund) => findLateRefund(one, refund, { asOf, refundDueDays })),
     ]),
     ...unmatched.map(describeUnmatched),
   ].filter(Boolean);
@@ -38,6 +40,7 @@ function collectCases({ orders, payments, refunds, matches }) {
     const debits = linesIn(debitsOf, payment);
     const itsRefunds = (refundsOf.get(payment.paymentId) ?? []).map((refund) => ({
       ...refund,
+      record: refund,
       credits: linesIn(creditsOf, refund),
     }));
     return {
@@ -59,14 +62,14 @@ function findDoubleDebit(cases) {
   const debitCount = debited.flatMap((one) => one.debits).length;
   if (debitCount < 2) return null;
 
-  const right = findRightDebit(debited);
-  const extraOf = (one) => one.takenPaise - (one.debits.includes(right) ? right.amountPaise : 0);
-  // Payment by payment: money given back for one payment doesn't return what another one took.
-  const missingOf = (one) => Math.max(0, extraOf(one) - one.cameBackPaise);
-  const extraPaise = debited.reduce((sum, one) => sum + extraOf(one), 0);
-  const missingPaise = debited.reduce((sum, one) => sum + missingOf(one), 0);
-  if (missingPaise === 0) return null;
-  return makeProblem('DOUBLE_DEBIT', missingPaise, reasons.doubleDebit({ debitCount, extraPaise, missingPaise }), {
+  // What the shop may keep: one debit when the order is paid, nothing when it isn't. Which of the debits was given back
+  // makes no difference to the customer, so the refunds of all the tries are added up.
+  const isPaid = debited[0].order?.status === 'paid';
+  const mayKeepPaise = isPaid ? findRightDebit(debited).amountPaise : 0;
+  const extraPaise = debited.reduce((sum, one) => sum + one.takenPaise, 0) - mayKeepPaise;
+  const missingPaise = extraPaise - debited.reduce((sum, one) => sum + one.cameBackPaise, 0);
+  if (missingPaise <= 0) return null;
+  return makeProblem('DOUBLE_DEBIT', missingPaise, reasons.doubleDebit({ debitCount, isPaid, extraPaise, missingPaise }), {
     payments: debited.map((one) => one.payment),
     refunds: debited.flatMap((one) => one.refunds),
     lines: debited.flatMap(allLines),

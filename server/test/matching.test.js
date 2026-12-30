@@ -279,8 +279,12 @@ test('DOUBLE_DEBIT also when the bank took one payment twice, and it replaces DE
   };
   const problem = onlyProblem(records);
   assert.equal(problem.code, 'DOUBLE_DEBIT');
-  assert.equal(problem.amountPaise, 99800);
-  assert.match(problem.reason, /took money three times for one order, and the extra ₹998\.00 has/);
+  // The order isn't paid, so none of the three should have been taken.
+  assert.equal(problem.amountPaise, 149700);
+  assert.match(problem.reason, /took money three times for one order that is not paid, and ₹1,497\.00 has/);
+  const paid = onlyProblem({ ...records, orders: [order('a')], payments: [payment('a', { bankReference })] });
+  assert.equal(paid.amountPaise, 99800);
+  assert.match(paid.reason, /took money three times for one order, and the extra ₹998\.00 has/);
 });
 
 test('DOUBLE_DEBIT near misses: one try was not taken, the tries are for two orders, or the extra came back', () => {
@@ -313,20 +317,21 @@ test('the extra debit is the one that is not the earliest on a paid payment', ()
   assert.equal(amountOf(records.payments.map((p) => ({ ...p, status: 'failed' }))), 49900);
 });
 
-test('a double debit is less by what came back for the extra payment, and only by that', () => {
+test('a double debit is less by what came back, whichever of the two payments was refunded', () => {
   const records = {
     ...agreeing,
     payments: [payment('a'), payment('b', { orderId: 'ord_a', startedAt: at(2 * DAY) })],
     lines: [debit('1'), debit('2', { postedAt: at(2 * DAY) }), credit('3', { amountPaise: 10000, postedAt: at(2 * DAY + 2 * HOUR) })],
   };
   const refundOf = (name) => [refund('r', name, { amountPaise: 10000 })];
-  const extraPartlyBack = onlyProblem({ ...records, refunds: refundOf('b') });
-  assert.equal(extraPartlyBack.amountPaise, 39900);
-  assert.match(extraPartlyBack.reason, /and ₹399\.00 of the extra ₹499\.00 has not come back\.$/);
-  assert.equal(onlyProblem({ ...records, refunds: refundOf('a') }).amountPaise, 49900);
+  for (const name of ['a', 'b']) {
+    const partlyBack = onlyProblem({ ...records, refunds: refundOf(name) });
+    assert.equal(partlyBack.amountPaise, 39900);
+    assert.match(partlyBack.reason, /and ₹399\.00 of the extra ₹499\.00 has not come back\.$/);
+  }
 });
 
-test('when the extra debit came back but the order failed, the first debit is DEBITED_NOT_CONFIRMED', () => {
+test('when one of two debits came back but the order failed, the other one is still missing', () => {
   const records = {
     orders: [order('a', { status: 'failed' })],
     payments: [payment('a', { status: 'failed' }), payment('b', { orderId: 'ord_a', status: 'failed', startedAt: at(2 * DAY) })],
@@ -334,7 +339,8 @@ test('when the extra debit came back but the order failed, the first debit is DE
     lines: [debit('1'), debit('2', { postedAt: at(2 * DAY) }), credit('3', { postedAt: at(2 * DAY + 2 * HOUR) })],
   };
   const problem = onlyProblem(records);
-  assert.deepEqual([problem.code, problem.amountPaise, problem.paymentIds], ['DEBITED_NOT_CONFIRMED', 49900, ['pay_a']]);
+  assert.deepEqual([problem.code, problem.amountPaise], ['DOUBLE_DEBIT', 49900]);
+  assert.match(problem.reason, /one order that is not paid, and ₹499\.00 of ₹998\.00 has not come back\.$/);
 });
 
 test('AMOUNT_MISMATCH: the shop, the payment company and the bank show different amounts', () => {
@@ -405,6 +411,18 @@ test('a late refund says when it was due, as a date in India', () => {
     refundIds: ['rfd_r'],
     lineIds: [],
   });
+});
+
+test('an unmatched credit excuses the refund it may be, but not a missing debit', () => {
+  // Two refunds of one amount and one credit: it's one of them, and nobody can say which.
+  const records = {
+    asOf: at(30 * DAY),
+    orders: [order('a'), order('b')],
+    payments: [payment('a', { bankReference: '111111111111' }), payment('b', { bankReference: '222222222222' })],
+    refunds: [refund('r1', 'a'), refund('r2', 'b')],
+    lines: [debit('1', { bankReference: '111111111111' }), credit('3', { postedAt: at(20 * DAY) })],
+  };
+  assert.deepEqual(found(records).map(([code]) => code), ['CONFIRMED_NOT_SETTLED', 'UNMATCHED']);
 });
 
 test('REFUND_LATE near misses: it arrived late, or a failed one was tried again', () => {
