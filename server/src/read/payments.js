@@ -88,8 +88,9 @@ function makeConditions(runId, { status, problem, q, after }) {
     values.push(problem);
   }
   if (q) {
-    conditions.push('(payments.payment_id = ? OR payments.order_id = ?)');
-    values.push(q, q);
+    // Comparing both columns with OR would keep MySQL from using the index on either.
+    conditions.push(isId(q, 'pay_') ? 'payments.payment_id = ?' : 'payments.order_id = ?');
+    values.push(q);
   }
   if (after) {
     conditions.push('(payments.started_at < ? OR (payments.started_at = ? AND payments.payment_id < ?))');
