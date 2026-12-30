@@ -1,0 +1,12 @@
+{
+  "name": "@paisa-trail/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mysql2": "^3.27.0"
+  }
+}
