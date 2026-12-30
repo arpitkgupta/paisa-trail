@@ -1,7 +1,8 @@
 import { parseJson } from '../intake/signed-body.js';
+import { recordMoney } from '../ledger/records.js';
 import { rebuildState } from './payment-state.js';
 
-// Handles one message: rebuilds its payment from everything saved about it.
+// Handles one message: rebuilds its payment from everything saved about it, and adds the money that moved.
 // The lock comes before the reading. Otherwise a worker that read first and wrote last would put old state back
 // over what another worker just saved.
 export async function updatePayment(connection, message) {
@@ -10,6 +11,7 @@ export async function updatePayment(connection, message) {
   const { payment, refunds } = rebuildState(await readMessages(connection, runId, paymentId));
   await savePayment(connection, runId, payment);
   if (refunds.length > 0) await saveRefunds(connection, runId, paymentId, refunds);
+  await recordMoney(connection, message, { payment, refunds });
 }
 
 // There's no row to lock when this is the payment's first message, so this adds one, or locks the one that's there.
