@@ -1,0 +1,82 @@
+// The public "Break 1,000 payments" demo: starts a run, looks after its simulator, and removes old runs.
+import crypto from 'node:crypto';
+import { ApiError, describeForLog } from '../intake/errors.js';
+import {
+  addDemoRun, failUnfinishedRuns, findOldRuns, finishDemoRun, removeOldRun, savePlanted, TIME_LIMIT_SECONDS,
+} from './records.js';
+import { runSimulator } from './simulator.js';
+
+// `simulator` is another program to start instead, for tests.
+export function createDemo({ pool, webhookSecret, timeLimitMs = TIME_LIMIT_SECONDS * 1000, simulator }) {
+  const stopping = new AbortController();
+  // What still needs the database after the visitor got an answer.
+  const work = new Set();
+  let cleaning = null;
+  // Requests wait for each other here, so a crowd holds one database connection instead of all of them.
+  // The first one waits until runs left over from the server before are marked `failed`.
+  let turn = failUnfinishedRuns(pool).catch(logTrouble('marking the runs left over from before'));
+  inBackground(turn);
+
+  // Returns the new run's id, or throws the reason why not.
+  async function start(request) {
+    if (stopping.signal.aborted) throw new ApiError(503, 'DATABASE_DOWN', 'The server is restarting. Please try again in a minute.');
+    const started = startNow(request);
+    inBackground(started.catch(() => {}));
+    return started;
+  }
+
+  async function startNow({ visitor, url }) {
+    const runId = `run_${crypto.randomBytes(16).toString('hex')}`;
+    const added = turn.then(() => addDemoRun(pool, { runId, visitor }));
+    turn = added.catch(() => {});
+    await added;
+    inBackground(play(runId, url).catch(logTrouble(runId)));
+    cleaning ??= inBackground(removeOldRuns().catch(logTrouble('removing old runs')).finally(() => (cleaning = null)));
+    return runId;
+  }
+
+  async function play(runId, url) {
+    // Not saved and not in the label: from the seed anyone could work out the answers.
+    const seed = crypto.randomInt(2 ** 31);
+    let saved = Promise.resolve();
+    const { score, trouble } = await runSimulator({
+      runId,
+      url,
+      seed,
+      secret: webhookSecret,
+      timeLimitMs,
+      signal: stopping.signal,
+      program: simulator,
+      onPlanted: (planted) => {
+        saved = savePlanted(pool, runId, planted).catch(logTrouble(runId));
+      },
+    });
+    if (trouble) console.error(`Demo ${runId}: ${trouble}`);
+    await saved;
+    await finishDemoRun(pool, runId, score);
+  }
+
+  // One at a time, so the new run's messages don't have to wait long for a lock.
+  async function removeOldRuns() {
+    for (const runId of await findOldRuns(pool)) {
+      if (stopping.signal.aborted) return;
+      await removeOldRun(pool, runId);
+    }
+  }
+
+  function inBackground(promise) {
+    work.add(promise);
+    promise.finally(() => work.delete(promise));
+    return promise;
+  }
+
+  // Ends the simulators and marks their runs `failed`. Call it before closing the database.
+  async function stop() {
+    stopping.abort();
+    while (work.size > 0) await Promise.all(work);
+  }
+
+  return { start, stop };
+}
+
+const logTrouble = (what) => (error) => console.error(`Demo, ${what}: ${describeForLog(error)}`);

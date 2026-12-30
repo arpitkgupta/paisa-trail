@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createApp } from './app.js';
 import { createPool } from './database.js';
+import { createDemo } from './demo/demo.js';
+import { createVisitorHash } from './demo/visitor.js';
 import { checkNextRun } from './matching/check-run.js';
 import { loadSettings, SettingsError } from './settings.js';
 import { createDoorbell } from './worker/doorbell.js';
@@ -18,11 +20,14 @@ function start() {
   const settings = loadSettings();
   const pool = createPool(settings.db);
   const doorbell = createDoorbell();
+  const demo = createDemo({ pool, webhookSecret: settings.webhookSecret });
+  const visitorOf = createVisitorHash({ secret: settings.webhookSecret, addressHeader: settings.visitorAddressHeader });
   const app = createApp({
     pool,
     webhookSecret: settings.webhookSecret,
     wakeWorkers: doorbell.ring,
     webFolder: fs.existsSync(WEB_FOLDER) ? WEB_FOLDER : undefined,
+    demo: { demo, visitorOf },
   });
   const server = app.listen(settings.port, (error) => {
     if (error) throw error;
@@ -35,6 +40,8 @@ function start() {
   // Finish the requests and the work in hand, and only then close the database.
   // "once" means a second Ctrl+C ends the process straight away.
   const stop = async () => {
+    // First, because a simulator that goes on sending would keep the server open.
+    await demo.stop();
     await new Promise((resolve) => server.close(resolve));
     await Promise.all(stopWorkers.map((stopWorker) => stopWorker()));
     await pool.end();

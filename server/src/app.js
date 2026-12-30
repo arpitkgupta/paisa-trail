@@ -1,11 +1,13 @@
 import express from 'express';
+import { demoRoutes } from './demo/routes.js';
 import { healthRoute } from './health.js';
 import { ApiError, describeForLog, invalidJson, isDatabaseDown, runNotFound } from './intake/errors.js';
 import { intakeRoutes } from './intake/routes.js';
 import { readRoutes } from './read/routes.js';
 import { safetyHeaders, webPage } from './web-page.js';
 
-export function createApp({ pool, webhookSecret, wakeWorkers = () => {}, webFolder }) {
+// `demo` is { demo, visitorOf }. Without it there is no public button.
+export function createApp({ pool, webhookSecret, wakeWorkers = () => {}, webFolder, demo }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(safetyHeaders);
@@ -18,6 +20,7 @@ export function createApp({ pool, webhookSecret, wakeWorkers = () => {}, webFold
   app.get('/api/health', healthRoute(pool));
   app.use(readRoutes(pool));
   app.use(intakeRoutes({ pool, webhookSecret, wakeWorkers }));
+  if (demo) app.use(demoRoutes({ pool, ...demo }));
   if (webFolder) app.use(webPage(webFolder));
 
   app.use(() => {
@@ -33,7 +36,9 @@ function sendError(error, req, res, next) {
   if (res.headersSent) return next(error);
   const answer = toApiError(error);
   if (answer.status >= 500) console.error(`${req.method} ${req.path}: ${answer.code}\n${describeForLog(error)}`);
-  res.status(answer.status).json({ error: { code: answer.code, message: answer.message } });
+  if (answer.retryAfterSeconds) res.set('Retry-After', String(answer.retryAfterSeconds));
+  // A runId that is undefined is left out of the JSON.
+  res.status(answer.status).json({ error: { code: answer.code, message: answer.message, runId: answer.runId } });
 }
 
 function toApiError(error) {
