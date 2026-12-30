@@ -1,13 +1,30 @@
+import { summaryAddress } from '../lib/address.js';
 import { ApiError, readAnswer, UNREACHABLE } from './answer.js';
 
+// Made-up answers for working on the page without the API: VITE_EXAMPLE_DATA=yes. The build sets DEV to false,
+// so neither this switch nor the example data can reach the real site.
+export const usesExamples = import.meta.env.DEV && import.meta.env.VITE_EXAMPLE_DATA === 'yes';
+
+export function getSummary(runId, signal) {
+  return get(`/api${summaryAddress(runId)}/summary`, signal);
+}
+
 // Every request the page makes goes through here.
-export async function get(path, signal) {
+async function get(path, signal) {
   let response;
   try {
-    response = await fetch(path, { signal, headers: { Accept: 'application/json' } });
+    response = await send(path, signal);
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (signal.aborted) throw error;
     throw new ApiError(UNREACHABLE);
   }
   return readAnswer(response);
+}
+
+async function send(path, signal) {
+  if (usesExamples) {
+    const { exampleResponse } = await import('../example/respond.js');
+    return exampleResponse(path, signal);
+  }
+  return fetch(path, { signal, headers: { Accept: 'application/json' } });
 }

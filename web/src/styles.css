@@ -203,3 +203,133 @@ main:focus {
     animation: none;
   }
 }
+
+.notice {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--warning);
+  background: var(--warning-back);
+}
+
+/* One run: its two pages, and the summary */
+
+.run-nav {
+  display: flex;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.run-nav a {
+  padding: 0.625rem 0;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.run-nav a:hover {
+  border-color: var(--line);
+}
+
+.run-nav a[aria-current] {
+  border-color: var(--brand);
+  color: var(--ink);
+}
+
+.run-label {
+  margin-top: -1rem;
+}
+
+.panel {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* The amount shrinks to stay on one line: a money figure broken in two is easy to misread. */
+.big-money {
+  font-size: min(2.75rem, calc((100vw - 4.75rem) / var(--characters) / 0.58));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.money-lost {
+  color: var(--danger);
+}
+
+.big-answer {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.row-name {
+  flex: 1 1 14rem;
+}
+
+a.row-name {
+  flex-basis: 7rem;
+}
+
+.row-name a,
+a.row-name,
+.row-money {
+  font-weight: 600;
+}
+
+.row-figures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  /* Under a long name there's room for both figures on one line. */
+  .row-name:not(a) + .row-figures {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-left: 0;
+  }
+}
+
+.row-zero .row-money {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.row-total {
+  border-top: 2px solid var(--ink);
+}
+
+.code {
+  color: var(--muted);
+  font: 0.75rem/1.6 var(--code);
+}
+
+.messages {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.messages h2 {
+  font-size: inherit;
+}
