@@ -37,7 +37,7 @@ const STARTS = {
 
 export default function ExampleRuns() {
   return (
-    <section className="panel">
+    <section className="section">
       <h2>Example runs</h2>
       <p className="muted">Only shown while developing, with VITE_EXAMPLE_DATA=yes.</p>
       <ul>

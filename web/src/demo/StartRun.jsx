@@ -60,12 +60,7 @@ export function StartRun() {
       </button>
       {/* Always here, so a screen reader notices when the text in it changes. */}
       <div role="status">
-        {stage && (
-          <p className="waiting">
-            <span className="loading-mark" aria-hidden="true" />
-            {WAITING[stage]}
-          </p>
-        )}
+        {stage && <p>{WAITING[stage]}</p>}
         {error && <StartFailed error={error} />}
       </div>
     </div>
@@ -75,14 +70,14 @@ export function StartRun() {
 function StartFailed({ error }) {
   if (error.mayHaveStarted) {
     return (
-      <p className="start-failed">
+      <p className="notice">
         The server didn&apos;t answer, so we can&apos;t tell whether your run started. Press the button again: if it did
         start and is still going, you&apos;ll be taken to it.
       </p>
     );
   }
   return (
-    <p className="start-failed">
+    <p className="notice">
       {error.message}
       {error.retryAt && (
         <>

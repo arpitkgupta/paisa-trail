@@ -3,11 +3,14 @@ import { formatRupees } from '../lib/money.js';
 
 const PAGE_SIZE = 10;
 
-export function exampleProblems(stories, { matching, moneyAtRiskPaise }, { code, cursor }) {
+export function exampleProblems(stories, { matching, moneyAtRiskPaise, problems: totals }, { code, cursor }) {
   const hasProblems = matching.state === 'done' && moneyAtRiskPaise > 0;
   const all = hasProblems ? [...LINES_WITHOUT_PAYMENT, ...stories.flatMap(({ problems }) => problems)] : [];
   const once = new Map(all.map((problem) => [nameOf(problem), problem]));
-  const found = [...once.values()].filter((problem) => !code || problem.code === code);
+  // As many of each kind as the summary says, so the pages agree.
+  const found = totals
+    .filter((total) => !code || total.code === code)
+    .flatMap((total) => [...once.values()].filter((problem) => problem.code === total.code).slice(0, total.count));
   const start = Number(cursor ?? 0);
   const end = start + PAGE_SIZE;
   return { problems: found.slice(start, end), nextCursor: end < found.length ? String(end) : null };

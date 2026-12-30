@@ -1,0 +1,207 @@
+/* The start page, and a run followed live. Both are laid out the same, so the dots stay put when a run starts. */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.stage-words {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+}
+
+/* On a phone the dots are under the words. As much room as the start page needs is kept in the live view, so they don't
+   jump when a run starts, or when the button for the result appears. */
+@media (max-width: 39.99rem) {
+  .stage-words {
+    min-height: 18.9rem;
+  }
+}
+
+.headline {
+  font-size: var(--headline);
+  font-weight: 750;
+  font-stretch: 78%;
+  line-height: 0.95;
+}
+
+.stage .big-answer {
+  font-size: 5rem;
+}
+
+.start-run {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.dots {
+  display: block;
+  width: 100%;
+  aspect-ratio: 40 / 25;
+}
+
+.stage-dots {
+  max-width: 42rem;
+}
+
+.stage-dots figcaption {
+  max-width: 40rem;
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .start-run,
+  .stage-words {
+    justify-items: start;
+  }
+}
+
+@media (min-width: 64rem) {
+  .stage {
+    grid-template-columns: 5fr 7fr;
+    gap: 4rem;
+  }
+
+  .stage .big-answer {
+    font-size: 6.5rem;
+  }
+
+  .stage-words {
+    gap: 1.25rem;
+  }
+
+  .stage-dots {
+    padding-top: 0.75rem;
+  }
+}
+
+/* The first line stays on the page to be read aloud later, but an empty line would leave a gap. */
+.demo-progress:empty {
+  position: absolute;
+}
+
+.demo-progress {
+  font-size: 1.1875rem;
+}
+
+.dot-key {
+  display: inline-block;
+  margin-right: 0.75rem;
+  color: var(--ink);
+}
+
+.dot-key > span {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.375rem;
+  background: var(--missing);
+}
+
+.dot-key > .key-fine {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--dot);
+  vertical-align: 0.1em;
+}
+
+.dot-key > .key-line {
+  width: 1rem;
+  height: 0.25rem;
+  vertical-align: 0.2em;
+}
+
+.arrived {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+}
+
+.steps {
+  display: grid;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 0.125rem 1rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.step:first-child {
+  border-top: 0;
+}
+
+.step-name {
+  font-size: 1.1875rem;
+}
+
+.step-state {
+  align-self: center;
+}
+
+.step-detail {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+.step-later,
+.step-never {
+  color: var(--muted);
+}
+
+.step-now .step-state {
+  font-weight: 700;
+}
+
+.step-stopped .step-state {
+  color: var(--missing);
+  font-weight: 700;
+}
+
+.example-link {
+  display: inline-block;
+  padding-top: 0.625rem;
+  font-size: 1.1875rem;
+  font-weight: 650;
+}
+
+.kind-name {
+  font-size: 1.1875rem;
+  font-weight: 650;
+}
+
+.run-notes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+  }
+
+  .step {
+    border-top: 0;
+  }
+
+  .result,
+  .home-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4rem;
+    margin-top: 1.5rem;
+  }
+
+  .result > .section,
+  .home-more > .section {
+    align-content: start;
+  }
+}

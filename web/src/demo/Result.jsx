@@ -1,46 +1,38 @@
-import { useEffect, useState } from 'react';
-import { getProblems } from '../api/client.js';
 import { Link } from '../components/Link.jsx';
-import { paymentAddress, summaryAddress } from '../lib/address.js';
+import { paymentAddress } from '../lib/address.js';
 import { formatCount, formatRupees } from '../lib/money.js';
-import { askPatiently } from '../lib/patience.js';
 import { problemName } from '../lib/words.js';
 
-export function Result({ run, summary }) {
-  const { runId, planted, score } = run;
-  const { found, missed, falseAlarms } = score;
+export function Result({ run, summary, problems }) {
+  const { found, missed, falseAlarms } = run.score;
   const amount = formatRupees(summary.moneyAtRiskPaise);
   return (
-    <>
-      <section className="panel" aria-labelledby="result-heading">
-        <h2 id="result-heading">How well it did</h2>
-        <p>
-          We hid {formatCount(planted)} problems among 1,000 simulated payments and didn&apos;t tell the part that looks
-          for them. It found {formatCount(found)}, missed {missed === 0 ? 'none' : formatCount(missed)} and raised{' '}
-          {falseAlarms === 0 ? 'no' : formatCount(falseAlarms)} false {falseAlarms === 1 ? 'alarm' : 'alarms'}. A false
-          alarm is a problem reported where there isn&apos;t one.
-        </p>
-        {missed > 0 && (
-          <p className="notice">
-            {missed === 1 ? 'The missed problem is' : 'The missed problems are'} not in the summary, so the money
-            at risk below may be wrong.
-          </p>
-        )}
-      </section>
-      <section className="panel" aria-labelledby="risk-heading">
+    <div className="result">
+      <section className="section" aria-labelledby="risk-heading">
         <h2 id="risk-heading">Money at risk</h2>
-        <p className={summary.moneyAtRiskPaise > 0 ? 'big-money money-lost' : 'big-money'} style={{ '--characters': amount.length }}>
+        <p className={summary.moneyAtRiskPaise > 0 ? 'big-money missing' : 'big-money'} style={{ '--characters': amount.length }}>
           {amount}
         </p>
         <p>Simulated money that is missing, late, taken twice or not explained by the records.</p>
+        {problems && <ExamplePayment runId={run.runId} problem={pickExample(problems)} />}
       </section>
-      <div className="next-pages">
-        <Link className="main-action" href={summaryAddress(runId)}>
-          See the summary
-        </Link>
-        <ExamplePayment runId={runId} />
-      </div>
-    </>
+      <section className="section" aria-labelledby="score-heading">
+        <h2 id="score-heading">How well it did</h2>
+        <p>
+          We hid {formatCount(run.planted)} problems among 1,000 simulated payments and didn&apos;t tell the part that
+          looks for them. It found {formatCount(found)}, missed {missed === 0 ? 'none' : formatCount(missed)} and raised{' '}
+          {falseAlarms === 0 ? 'no' : formatCount(falseAlarms)} false {falseAlarms === 1 ? 'alarm' : 'alarms'}. A false
+          alarm is a problem reported where there isn&apos;t one. One reported with a wrong amount or payment counts as both
+          missed and a false alarm.
+        </p>
+        {missed > 0 && (
+          <p className="notice">
+            {missed === 1 ? 'The missed problem' : 'Each missed problem'} is either not in the summary, or listed with a wrong
+            amount or payment. So the money at risk may be wrong.
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -50,26 +42,17 @@ function pickExample(problems) {
   return withPayment.find(({ code }) => code === 'DEBITED_NOT_CONFIRMED') ?? withPayment[0] ?? null;
 }
 
-// An extra: if it doesn't load, the summary still leads to every payment.
-function ExamplePayment({ runId }) {
-  const [problem, setProblem] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    askPatiently((signal) => getProblems(runId, {}, signal), controller.signal)
-      .then(({ problems }) => setProblem(pickExample(problems)))
-      .catch(() => {});
-    return () => controller.abort();
-  }, [runId]);
-
+function ExamplePayment({ runId, problem }) {
   if (!problem) return null;
   return (
-    <div>
+    <p>
       <Link className="example-link" href={paymentAddress(runId, problem.paymentIds[0])}>
-        See what happened to one payment
+        Follow one payment&apos;s money
       </Link>
-      <p className="small">
+      <br />
+      <span className="small muted">
         {problemName(problem.code)}: {formatRupees(problem.amountPaise)}
-      </p>
-    </div>
+      </span>
+    </p>
   );
 }

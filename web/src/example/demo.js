@@ -65,11 +65,19 @@ export function exampleDemoSummary(runId) {
   const received = Math.floor(MESSAGES * share(seconds, PLANTED_AT, SENT_AT));
   const done = Math.floor(MESSAGES * share(seconds, PLANTED_AT, HANDLED_AT));
   const messages = { waiting: received - done, done, parked: 0 };
-  if (seconds < SENT_AT) return { ...notRun, label, messages };
-  if (seconds < CHECKED_AT) return { ...notRun, label, messages, matching: { state: 'waiting', finishedAt: null } };
+  const arrived = share(seconds, PLANTED_AT, HANDLED_AT);
+  const payments = paymentsSoFar(arrived);
+  if (seconds < SENT_AT) return { ...notRun, label, messages, payments };
+  if (seconds < CHECKED_AT) return { ...notRun, label, messages, payments, matching: { state: 'waiting', finishedAt: null } };
   const problems = normal.problems.map((problem, index) => ({ ...problem, count: PROBLEM_COUNTS[index] }));
   if (runId === 'run_demomissed') problems[0].count -= 2; // 62 found and 1 false alarm
   return { ...normal, label, messages, problems };
+}
+
+function paymentsSoFar(arrived) {
+  const part = ({ count, amountPaise }) => ({ count: Math.floor(count * arrived), amountPaise: Math.floor(amountPaise * arrived) });
+  const { byStatus, ...all } = normal.payments;
+  return { ...part(all), byStatus: Object.fromEntries(Object.entries(byStatus).map(([status, sum]) => [status, part(sum)])) };
 }
 
 const share = (seconds, from, to) => Math.min(1, (seconds - from) / (to - from));
