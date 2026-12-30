@@ -24,10 +24,13 @@ try {
   await pool?.end();
 }
 
-function report(runId, { movementIds, wrongTotals }) {
+function report(runId, { movementIds, wrongTotals, parkedEventIds, outdatedPaymentIds, overRefundedPaymentIds }) {
   for (const id of movementIds) console.log(`${runId}: movement ${id} is broken`);
   for (const { paymentId, refundId } of wrongTotals) {
     console.log(`${runId}: wrong total for ${refundId ? `refund ${refundId} of ` : ''}payment ${paymentId}`);
   }
-  return movementIds.length + wrongTotals.length;
+  for (const id of parkedEventIds) console.log(`${runId}: message ${id} was given up`);
+  for (const id of outdatedPaymentIds) console.log(`${runId}: payment ${id} differs from its messages`);
+  for (const id of overRefundedPaymentIds) console.log(`${runId}: payment ${id} has more returned than was paid`);
+  return [movementIds, wrongTotals, parkedEventIds, outdatedPaymentIds, overRefundedPaymentIds].flat().length;
 }

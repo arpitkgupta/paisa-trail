@@ -1,15 +1,73 @@
+import { parseJson } from '../intake/signed-body.js';
 import { readSnapshot } from '../snapshot.js';
+import { rebuildState } from '../worker/payment-state.js';
 import { findDifference, whereMoneyShouldBe } from './records.js';
 
 // Finds what's wrong in one run's money records:
 // - `movementIds`: movements that don't add up to zero, or have fewer than two sides
 // - `wrongTotals`: payments and refunds whose entries don't add up to what their status says. `refundId` is null for
 //   the payment itself.
+// - `parkedEventIds`: messages we gave up on, so what they say is in no total
+// - `outdatedPaymentIds`: payments that say something else than their messages do
+// - `overRefundedPaymentIds`: payments with more money returned than was paid. The records are right, the story isn't.
 export function findMistakes(pool, runId) {
   return readSnapshot(pool, async (connection) => ({
     movementIds: await findBrokenMovements(connection, runId),
     wrongTotals: await findWrongTotals(connection, runId),
+    parkedEventIds: await findIds(connection, "SELECT event_id AS id FROM messages WHERE run_id = ? AND state = 'parked' ORDER BY id", runId),
+    outdatedPaymentIds: await findOutdatedPayments(connection, runId),
+    overRefundedPaymentIds: await findIds(
+      connection,
+      `SELECT payments.payment_id AS id
+       FROM payments JOIN refunds ON refunds.run_id = payments.run_id AND refunds.payment_id = payments.payment_id
+       WHERE payments.run_id = ? AND refunds.status = 'processed'
+       GROUP BY payments.payment_id, payments.amount_paise
+       HAVING SUM(refunds.amount_paise) > payments.amount_paise
+       ORDER BY id`,
+      runId,
+    ),
   }));
+}
+
+async function findIds(connection, sql, runId) {
+  const [rows] = await connection.query(sql, [runId]);
+  return rows.map((row) => row.id);
+}
+
+// Works every payment out again from its saved messages. One with a message still waiting isn't finished, so it's left out.
+async function findOutdatedPayments(connection, runId) {
+  const [messages] = await connection.query(
+    `SELECT payment_id AS paymentId, state, body FROM messages WHERE run_id = ? ORDER BY payment_id`,
+    [runId],
+  );
+  const [payments] = await connection.query(
+    `SELECT payment_id AS paymentId, order_id AS orderId, amount_paise AS amountPaise, method,
+       bank_reference AS bankReference, status FROM payments WHERE run_id = ?`,
+    [runId],
+  );
+  const [refunds] = await connection.query(
+    `SELECT payment_id AS paymentId, refund_id AS refundId, amount_paise AS amountPaise,
+       bank_reference AS bankReference, status FROM refunds WHERE run_id = ?`,
+    [runId],
+  );
+  const paymentById = new Map(payments.map((payment) => [payment.paymentId, payment]));
+  const refundsByPayment = Map.groupBy(refunds, (refund) => refund.paymentId);
+  const outdated = [];
+  for (const [paymentId, own] of Map.groupBy(messages, (message) => message.paymentId)) {
+    if (own.some((message) => message.state === 'waiting')) continue;
+    const told = rebuildState(own.map((message) => parseJson(message.body)));
+    const saved = { payment: paymentById.get(paymentId), refunds: refundsByPayment.get(paymentId) ?? [] };
+    if (inWords(told) !== inWords(saved)) outdated.push(paymentId);
+  }
+  return outdated;
+}
+
+function inWords({ payment, refunds }) {
+  const both = [
+    ['orderId', 'amountPaise', 'method', 'bankReference', 'status'].map((name) => payment?.[name]),
+    refunds.map((r) => [r.refundId, r.amountPaise, r.bankReference, r.status].join()).sort(),
+  ];
+  return JSON.stringify(both);
 }
 
 async function findBrokenMovements(connection, runId) {

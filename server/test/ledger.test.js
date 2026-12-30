@@ -272,10 +272,29 @@ test('the check finds rows broken on purpose, in the right run, and prints only 
     ...ids.slice(0, 3).map((id) => `${RUN_ID}: movement ${id} is broken`),
     ...[0, 1, 2, 3, 4, 5].map((i) => `${RUN_ID}: wrong total for payment pay_10000${i}`),
     `${RUN_ID}: wrong total for refund rfd_Ha20cVn7 of payment pay_100006`,
-    'Runs checked: 1. Mistakes found: 10.',
+    `${RUN_ID}: payment pay_100005 differs from its messages`,
+    `${RUN_ID}: payment pay_100006 differs from its messages`,
+    'Runs checked: 1. Mistakes found: 12.',
   ]);
   assert.equal((await check()).exitCode, 1);
   assert.equal((await check('--run', OTHER_RUN_ID)).exitCode, 0);
+});
+
+test('the check names a message that was given up, and a payment with more returned than was paid', async () => {
+  const [bigRefund, bigRefundDone] = ['refund.created', 'refund.processed'].map((type, i) => ({
+    ...refundCreated, type, eventId: `evt_BigRefund${i}`, refund: { ...refundCreated.refund, amountPaise: paid.payment.amountPaise + 1 },
+  }));
+  const givenUp = { ...paid, eventId: 'evt_GivenUp1', payment: { ...paid.payment, paymentId: 'pay_GivenUp1' } };
+  await saveMessages(pool, [paid, bigRefund, bigRefundDone]);
+  await handleAll();
+  await saveMessages(pool, [givenUp]);
+  await pool.query("UPDATE messages SET state = 'parked' WHERE event_id = 'evt_GivenUp1'");
+  assert.deepEqual((await check()).lines, [
+    `${RUN_ID}: message evt_GivenUp1 was given up`,
+    `${RUN_ID}: payment pay_GivenUp1 differs from its messages`,
+    `${RUN_ID}: payment ${paid.payment.paymentId} has more returned than was paid`,
+    'Runs checked: 1. Mistakes found: 3.',
+  ]);
 });
 
 test('the check does not call a run it can not find correct', async () => {
