@@ -6,6 +6,12 @@ what went wrong, and follows each refund until it reaches the bank.
 An early version is online: https://web-production-c22ceb7b.up.railway.app. It collects the shop's orders and the payment
 company's messages. Comparing them with the bank's statement is being built now.
 
+| Built with | Used for |
+|---|---|
+| React | the dashboard: a run's summary and its payments |
+| Node.js, Express | receiving signed payment messages, and the API behind the dashboard |
+| MySQL | the message queue, and saving each step in one transaction |
+
 ## Why it matters
 
 Payment problems were the biggest group of complaints in a study published by the Reserve Bank of India in December 2026:
