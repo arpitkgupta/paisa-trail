@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { runDemo, stopWithParent } from './demo.js';
 import { writeFiles } from './files.js';
 import { generate } from './generate.js';
 import { CLEAN, CODES, DEFAULTS, OptionsError } from './options.js';
 import { DELIVERY_DEFAULTS } from './plan-deliveries.js';
 import { readProblems, waitForCheck } from './read-problems.js';
 import { score } from './score.js';
-import { readSecret } from './secret.js';
+import { readSecret, readSecretFromEnvironment } from './secret.js';
 import { SENDING_DEFAULTS, sendRun } from './send-run.js';
 import { NoAnswerError, RefusedError } from './signed-post.js';
 
@@ -15,14 +16,16 @@ const DEFAULT_URL = 'http://localhost:5281';
 const DEV_PAGE_URL = 'http://localhost:5280';
 const FAILURES_SHOWN = 10;
 
-const HELP = `Usage: node sim/src/cli.js <write|send|score> [options]
+const HELP = `Usage: node sim/src/cli.js <write|send|score|demo> [options]
 
   write   make the simulated records and write them to a folder
   send    the same, then send the three records to a running server as a new run
   score   send one run for each seed, wait for the check, and compare what it found with the answers
+  demo    started by the server for its public button: fill a run that exists, and print only JSON lines
 
 What to make
   --seeds <list>              only for score: 1,2,42 or 1-10 (1-5)
+  --run <id>                  only for demo: the run to fill
   --seed <number>             the same seed gives the same data (${DEFAULTS.seed})
   --payments <number>         how many payments (${DEFAULTS.payments})
   --as-of <time>              the moment the records are judged at (${DEFAULTS.asOf})
@@ -47,6 +50,7 @@ ${CODES.map((code) => `  ${code.padEnd(26)}${DEFAULTS.rates[code]}`).join('\n')}
 
 const FLAGS = {
   seeds: { type: 'string' },
+  run: { type: 'string' },
   seed: { type: 'string' },
   payments: { type: 'string' },
   'as-of': { type: 'string' },
@@ -192,6 +196,19 @@ async function scoreSeeds(flags) {
   printScore(score(planted, reported), `${seeds.length} runs, ${payments} simulated payments`);
 }
 
+async function demo(flags) {
+  stopWithParent();
+  if (!/^run_[A-Za-z0-9]{6,32}$/.test(flags.run ?? '')) throw new OptionsError('--run must be the id of a run');
+  await runDemo({
+    url: readUrl(flags.url),
+    secret: readSecretFromEnvironment(),
+    runId: flags.run,
+    data: dataOptions(flags),
+    sending: { ...sendingOptions(flags), delivery: deliveryOptions(flags) },
+    print: (value) => console.log(JSON.stringify(value)),
+  });
+}
+
 function printScore({ result, mistakes }, title) {
   console.log(`\n${title}\n${'Problem'.padEnd(24)}  Found  Missed  False alarms  Wrong details`);
   for (const [code, { found, missed, falseAlarms, wrongDetails }] of Object.entries(result)) {
@@ -204,7 +221,7 @@ function printScore({ result, mistakes }, title) {
   if (mistakes.length > FAILURES_SHOWN) console.log(`and ${mistakes.length - FAILURES_SHOWN} more`);
 }
 
-const COMMANDS = { write, send, score: scoreSeeds };
+const COMMANDS = { write, send, score: scoreSeeds, demo };
 
 async function main() {
   const { values: flags, positionals } = parseArgs({ options: FLAGS, allowPositionals: true });

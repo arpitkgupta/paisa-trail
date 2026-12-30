@@ -23,7 +23,7 @@ export async function startReceiver(t, reply = () => null) {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const bytes = Buffer.concat(chunks);
-    const request = { path: req.url, headers: req.headers, bytes, json: JSON.parse(bytes) };
+    const request = { path: req.url, headers: req.headers, bytes, json: bytes.length > 0 ? JSON.parse(bytes) : {} };
     requests.push(request);
 
     inFlight.now += 1;

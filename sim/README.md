@@ -17,6 +17,10 @@ node sim/src/cli.js send --url http://localhost:5281
 for them to be compared. It needs the server's `WEBHOOK_SECRET`, from the environment or from `.env` in the main folder. At the end it
 prints the run's id and the page's address.
 
+The server starts `demo` itself when someone presses the button on the site. It fills a run that already exists and prints two
+lines of JSON: how many problems it planted, and later the score. It writes no files, and takes the secret only from the
+environment.
+
 **What to make**
 
 | Option | Meaning | Normally |

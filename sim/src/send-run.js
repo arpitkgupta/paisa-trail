@@ -71,13 +71,13 @@ async function sendMessages(url, runId, deliveries, settings) {
   return result;
 }
 
-// Starts a run on the server, sends it the orders, the messages and the bank's statement, and asks for the three to be
+// Starts a run on the server, or uses the one given as `existingRunId`. Sends it the orders, the messages and the bank's statement, and asks for the three to be
 // compared. The check is asked for last, so nothing is missing from it. `onRunStarted` hears the run id first, so the page can be opened while messages are still going out.
-export async function sendRun(data, { url, secret, seed, delivery, onRunStarted = () => {}, ...given }) {
+export async function sendRun(data, { url, secret, seed, delivery, existingRunId, onRunStarted = () => {}, ...given }) {
   const settings = { ...SENDING_DEFAULTS, ...given, secret };
   checkSending(settings);
   const deliveries = planDeliveries(data.messages, seed, delivery);
-  const runId = await startRun(url, data.run, settings);
+  const runId = existingRunId ?? await startRun(url, data.run, settings);
   onRunStarted(runId);
   await sendBatches(`${url}/feeds/orders`, runId, 'orders', data.orders, settings);
   const result = await sendMessages(url, runId, deliveries, settings);

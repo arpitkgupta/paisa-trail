@@ -10,10 +10,12 @@ async function get(address) {
   return response.json();
 }
 
+export const readSummary = (url, runId) => get(`${url}/api/runs/${runId}/summary`);
+
 export async function waitForCheck(url, runId, { limitMs = 120_000 } = {}) {
   const giveUpAt = performance.now() + limitMs;
   while (performance.now() < giveUpAt) {
-    const summary = await get(`${url}/api/runs/${runId}/summary`);
+    const summary = await readSummary(url, runId);
     if (summary.matching.state === 'done') return summary;
     await wait(LOOK_AGAIN_MS);
   }
