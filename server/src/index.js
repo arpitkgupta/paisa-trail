@@ -5,7 +5,7 @@ import { loadSettings, SettingsError } from './settings.js';
 function start() {
   const settings = loadSettings();
   const pool = createPool(settings.db);
-  createApp({ pool }).listen(settings.port, (error) => {
+  createApp({ pool, webhookSecret: settings.webhookSecret }).listen(settings.port, (error) => {
     if (error) throw error;
     console.log(`API listening on http://localhost:${settings.port}`);
   });
