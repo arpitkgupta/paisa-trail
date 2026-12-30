@@ -8,7 +8,7 @@ import { createPool } from '../src/database.js';
 import { updatePayment } from '../src/worker/update-payment.js';
 import { handleNextMessage, startWorker } from '../src/worker/worker.js';
 import { freshDatabase, testDb } from './helpers/database.js';
-import { addRun, paymentMessage, refund } from './helpers/examples.js';
+import { addRun, OTHER_RUN_ID, paymentMessage, refund, RUN_ID } from './helpers/examples.js';
 import { gate, messageRows, saveMessages, until } from './helpers/messages.js';
 import { allOrders } from './helpers/orders.js';
 import { send, startServer } from './helpers/server.js';
@@ -223,6 +223,64 @@ for (const [point, stopBefore] of [
     assert.deepEqual(await totals(), { [paid.payment.paymentId]: { customer: -49900, payment_company: 49900 } });
   });
 }
+
+// Runs the command itself, as a program of its own.
+async function check(...args) {
+  const child = fork(path.join(import.meta.dirname, '..', 'src', 'ledger', 'check.js'), args, {
+    env: { ...process.env, DB_NAME: testDb.database },
+    silent: true,
+  });
+  let output = '';
+  child.stdout.on('data', (text) => (output += text));
+  child.stderr.on('data', (text) => (output += text));
+  const [exitCode] = await once(child, 'close');
+  return { exitCode, lines: output.trim().split('\n') };
+}
+
+test('the check finds rows broken on purpose, in the right run, and prints only ids', async () => {
+  await addRun(pool, OTHER_RUN_ID);
+  const payments = Array.from({ length: 7 }, (_, i) => asPayment([paid, refundCreated], i));
+  await saveMessages(pool, [...payments.flat(), { ...paid, runId: OTHER_RUN_ID }]);
+  await handleAll();
+  assert.deepEqual(await check(), { exitCode: 0, lines: ['Runs checked: 2. Mistakes found: 0.'] });
+
+  const [rows] = await pool.query("SELECT id FROM movements WHERE run_id = ? AND refund_id = '' ORDER BY payment_id", [
+    RUN_ID,
+  ]);
+  const ids = rows.map((row) => row.id);
+  // Not zero, one side, no sides, wrong by the same amount on both sides, counted twice, a changed payment, and a
+  // changed refund.
+  await pool.query("UPDATE entries SET amount_paise = 1 WHERE movement_id = ? AND account = 'customer'", [ids[0]]);
+  await pool.query("DELETE FROM entries WHERE movement_id = ? AND account = 'customer'", [ids[1]]);
+  await pool.query('DELETE FROM entries WHERE movement_id = ?', [ids[2]]);
+  await pool.query('UPDATE entries SET amount_paise = SIGN(amount_paise) * 777 WHERE movement_id = ?', [ids[3]]);
+  const [{ insertId }] = await pool.query(
+    `INSERT INTO movements (run_id, payment_id, message_id, cause)
+     SELECT run_id, payment_id, 0, cause FROM movements WHERE id = ?`,
+    [ids[4]],
+  );
+  await pool.query('INSERT INTO entries SELECT ?, account, amount_paise FROM entries WHERE movement_id = ?', [
+    insertId,
+    ids[4],
+  ]);
+  await pool.query("UPDATE payments SET status = 'failed' WHERE run_id = ? AND payment_id = 'pay_100005'", [RUN_ID]);
+  await pool.query("UPDATE refunds SET status = 'processed' WHERE payment_id = 'pay_100006'");
+
+  const { exitCode, lines } = await check('--run', RUN_ID);
+  assert.equal(exitCode, 1);
+  assert.deepEqual(lines, [
+    ...ids.slice(0, 3).map((id) => `${RUN_ID}: movement ${id} is broken`),
+    ...[0, 1, 2, 3, 4, 5].map((i) => `${RUN_ID}: wrong total for payment pay_10000${i}`),
+    `${RUN_ID}: wrong total for refund rfd_Ha20cVn7 of payment pay_100006`,
+    'Runs checked: 1. Mistakes found: 10.',
+  ]);
+  assert.equal((await check()).exitCode, 1);
+  assert.equal((await check('--run', OTHER_RUN_ID)).exitCode, 0);
+});
+
+test('the check does not call a run it can not find correct', async () => {
+  assert.deepEqual(await check('--run', 'run_nothere'), { exitCode: 1, lines: ['No run has this id.'] });
+});
 
 async function readUncommitted(sql) {
   const connection = await pool.getConnection();
