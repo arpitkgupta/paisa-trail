@@ -5,6 +5,7 @@
 ![Node.js](https://img.shields.io/badge/Node.js-24-555)
 ![Express](https://img.shields.io/badge/Express-5-555)
 ![MySQL](https://img.shields.io/badge/MySQL-8-555)
+![Python](https://img.shields.io/badge/Python-3-555)
 
 **Your money left your account, but the order says "failed". Where is it?** Paisa Trail finds payments like that, shows
 what went wrong, and follows each refund until it reaches the bank.
@@ -17,6 +18,7 @@ records, names each problem and tells the story of any payment. A button that le
 | React | the dashboard, and the page that tells one payment's story |
 | Node.js, Express | receiving signed payment messages, and the API behind the dashboard |
 | MySQL | the message queue, transactions and money records |
+| Python | reading three messy bank file formats, and scoring the results a second time |
 
 ## Why it matters
 
