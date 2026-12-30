@@ -26,6 +26,12 @@ empty it on every run.
 Copy `.env.example` to `.env` and put the same password after `DB_PASSWORD=`. If it contains `#` or spaces, put it in
 double quotes. Git ignores `.env`.
 
+`WEBHOOK_SECRET` can be any random text of 32 characters or more. This prints one:
+
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
 ## 3. Install and run
 
 ```
@@ -36,4 +42,4 @@ npm run dev
 
 `npm run migrate` creates or updates the tables. Run it again after pulling new code.
 
-The dashboard is at http://localhost:5280 and the API at http://localhost:3000.
+The dashboard is at http://localhost:5280 and the API at http://localhost:5281.

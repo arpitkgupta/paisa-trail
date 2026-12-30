@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { readSettings } from '../src/settings.js';
 
 const complete = {
-  PORT: '3000',
+  PORT: '5281',
+  WEBHOOK_SECRET: 'an-example-secret-for-tests-only-123',
   DB_HOST: '127.0.0.1',
   DB_PORT: '3306',
   DB_USER: 'paisa_trail',
@@ -13,7 +14,7 @@ const complete = {
 
 test('complete settings are read, with ports as numbers', () => {
   const settings = readSettings(complete);
-  assert.equal(settings.port, 3000);
+  assert.equal(settings.port, 5281);
   assert.equal(settings.db.port, 3306);
   assert.equal(settings.db.password, 'not-a-real-password');
 });
@@ -27,6 +28,12 @@ for (const name of Object.keys(complete)) {
     }
   });
 }
+
+test('a short WEBHOOK_SECRET is refused without showing it', () => {
+  assert.throws(() => readSettings({ ...complete, WEBHOOK_SECRET: 'too-short' }), {
+    message: /WEBHOOK_SECRET must have at least 32 characters\nSet them/,
+  });
+});
 
 test('every problem is listed at once, without showing the password', () => {
   assert.throws(

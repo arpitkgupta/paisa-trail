@@ -30,8 +30,15 @@ export function readSettings(env) {
     return number;
   }
 
+  function secret(name) {
+    const value = text(name);
+    if (value && value.length < 32) problems.push(`${name} must have at least 32 characters`);
+    return value;
+  }
+
   const settings = {
     port: port('PORT'),
+    webhookSecret: secret('WEBHOOK_SECRET'),
     db: {
       host: text('DB_HOST'),
       port: port('DB_PORT'),
