@@ -12,9 +12,13 @@ import { SummaryPage } from './summary/SummaryPage.jsx';
 import { UnmatchedPage } from './unmatched/UnmatchedPage.jsx';
 
 const PAGES = {
-  home: { title: 'Paisa Trail', show: () => <HomePage /> },
-  demo: { title: 'Break 1,000 payments - Paisa Trail', show: ({ runId }) => <DemoPage runId={runId} /> },
-  summary: { title: 'Summary - Paisa Trail', show: ({ runId }) => <SummaryPage runId={runId} /> },
+  home: { title: 'Where did the money go? - Paisa Trail', isDark: true, show: () => <HomePage /> },
+  demo: {
+    title: 'Breaking 1,000 payments - Paisa Trail',
+    isDark: true,
+    show: ({ runId }) => <DemoPage runId={runId} />,
+  },
+  summary: { title: 'Money at risk - Paisa Trail', show: ({ runId }) => <SummaryPage runId={runId} /> },
   payments: {
     title: 'Payments - Paisa Trail',
     show: ({ runId, filters }) => <PaymentsPage runId={runId} filters={filters} />,
@@ -41,7 +45,7 @@ export function App() {
   }, [page]);
 
   return (
-    <Layout>
+    <Layout isDark={page.isDark}>
       <ErrorBoundary key={pathname}>{page.show(address)}</ErrorBoundary>
     </Layout>
   );

@@ -1,35 +1,93 @@
-:root {
-  --page: #f4f6f5;
-  --surface: #ffffff;
-  --ink: #1b2a2b;
-  --muted: #526366;
-  --line: #d5dddb;
-  --brand: #0f5c55;
-  --link: #0b5a6e;
-  --danger: #9c2a1d;
-  --warning: #6f4a00;
-  --warning-back: #fdf1d3;
-  --good: #1d6638;
-  --focus: #0b57d0;
+/* Ink on ledger paper. The start and live pages are ink; the pages with results are paper. */
 
-  --text: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  --code: Consolas, ui-monospace, 'Roboto Mono', monospace;
+/* The font comes in parts, and a browser loads only the ones a page needs. The rupee sign is in the second. */
+@font-face {
+  font-family: 'Anek Latin';
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url('@fontsource-variable/anek-latin/files/anek-latin-latin-standard-normal.woff2') format('woff2');
+  unicode-range: U+0-FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2026;
+}
+
+@font-face {
+  font-family: 'Anek Latin';
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url('@fontsource-variable/anek-latin/files/anek-latin-latin-ext-standard-normal.woff2') format('woff2');
+  unicode-range: U+20B9;
+}
+
+:root {
+  --back: #edf3ea;
+  --ink: #1b2260;
+  --muted: #4c5485;
+  --rule: #b7c6bd;
+  --missing: #b52a12;
+  --back-home: #17653a; /* only for money that came back */
+  --field: #ffffff;
+
+  --action: #f6b21a;
+  --on-action: #1b2260;
+  --action-edge: #1b2260; /* marigold alone is too pale to see on paper */
+
+  --text: 'Anek Latin', 'Segoe UI', system-ui, sans-serif;
+  --code: ui-monospace, Consolas, 'Roboto Mono', monospace;
   --small: 0.875rem;
-  --radius: 6px;
+  --margin: 1.25rem;
+  --headline: 3.5rem;
+  --amount: 2.75rem;
+  --section: 1.5rem;
 
   color-scheme: light;
+}
+
+.site-dark {
+  --back: #1b2260;
+  --ink: #ffffff;
+  --muted: #c9d0f5;
+  --rule: #4a5496;
+  --missing: #ff7a59;
+  --action-edge: #f6b21a;
+  --dot: #8c97d9;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --margin: 2.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --margin: 4rem;
+    --headline: 6.5rem;
+    --amount: 5.5rem;
+    --section: 2rem;
+  }
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* So the space past the end of a page has its colour too. */
+html:has(.site-dark) {
+  background: #1b2260;
+}
+
 body {
   margin: 0;
-  background: var(--page);
-  color: var(--ink);
-  font: 1rem/1.5 var(--text);
+  background: #edf3ea;
+  font: 1.0625rem/1.45 var(--text);
   overflow-wrap: anywhere;
+}
+
+.site {
+  min-height: 100vh;
+  background: var(--back);
+  color: var(--ink);
 }
 
 h1,
@@ -38,7 +96,8 @@ p,
 ul,
 ol,
 dl,
-dd {
+dd,
+figure {
   margin: 0;
 }
 
@@ -48,98 +107,122 @@ ol {
   list-style: none;
 }
 
-h1 {
-  font-size: 1.625rem;
-  line-height: 1.25;
-}
-
+h1,
 h2 {
-  font-size: 1.125rem;
-  line-height: 1.35;
+  font-size: var(--section);
+  font-weight: 700;
+  font-stretch: 88%;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 a {
-  color: var(--link);
-  text-underline-offset: 0.15em;
+  color: var(--ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 3px;
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 2px;
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
-button {
+button,
+.main-action {
+  display: inline-block;
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--brand);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--brand);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
 }
 
 button:hover {
-  background: #e8f1ef;
+  background: var(--ink);
+  color: var(--back);
 }
 
-.main-action {
-  display: inline-block;
-  min-height: 3rem;
-  padding: 0.625rem 1.5rem;
-  border: 1px solid var(--brand);
-  border-radius: var(--radius);
-  background: var(--brand);
-  color: var(--surface);
-  font-size: 1.125rem;
-  font-weight: 600;
+.main-action,
+.main-action:hover {
+  min-height: 3.5rem;
+  padding: 0.875rem 1.75rem;
+  border-color: var(--action-edge);
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
   text-decoration: none;
 }
 
 .main-action:hover {
-  background: #0a443f;
+  background: #ffc744;
+}
+
+button[aria-disabled='true'],
+button[aria-disabled='true']:hover {
+  border-color: var(--muted);
+  background: transparent;
+  color: var(--muted);
+  cursor: progress;
 }
 
 /* The frame around every page */
 
-.simulated-strip {
-  padding: 0.375rem 1rem;
-  background: var(--warning-back);
-  color: var(--warning);
-  font-size: var(--small);
-  text-align: center;
-}
-
 .site-header {
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  min-height: 3rem;
+  border-bottom: 1px solid var(--rule);
 }
 
 .wordmark {
-  display: block;
-  width: fit-content;
-  padding: 0.75rem 0;
-  color: var(--brand);
+  flex: none;
+  padding-block: 0.625rem;
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: 750;
+  font-stretch: 88%;
   text-decoration: none;
+}
+
+.simulated {
+  color: var(--muted);
+  font-size: var(--small);
+  line-height: 1.2;
+  text-align: right;
+}
+
+.simulated strong {
+  color: var(--ink);
 }
 
 .site-header,
 main {
-  padding-inline: max(1rem, calc((100vw - 68rem) / 2));
+  padding-inline: max(var(--margin), calc((100vw - 75rem) / 2));
 }
 
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
-  padding-block: 1.5rem 4rem;
+  padding-block: 1.25rem 4rem;
 }
 
-main > * {
-  min-width: 0;
+@media (min-width: 64rem) {
+  main {
+    padding-top: 2.5rem;
+  }
 }
 
 main:focus {
@@ -152,7 +235,8 @@ main:focus {
   top: -5rem;
   z-index: 1;
   padding: 0.5rem 1rem;
-  background: var(--surface);
+  background: var(--ink);
+  color: var(--back);
 }
 
 .skip-link:focus {
@@ -160,8 +244,8 @@ main:focus {
 }
 
 .lead {
-  max-width: 40rem;
-  font-size: 1.125rem;
+  max-width: 34rem;
+  color: var(--muted);
 }
 
 .muted {
@@ -172,204 +256,105 @@ main:focus {
   font-size: var(--small);
 }
 
-/* Loading, empty and failed */
-
-.state {
-  display: grid;
-  justify-items: start;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.state-title {
-  font-weight: 600;
-}
-
-.state-loading {
-  grid-template-columns: auto 1fr;
-  align-items: center;
+.code {
   color: var(--muted);
+  font: 0.8125rem/1.6 var(--code);
 }
 
-.loading-mark {
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid var(--line);
-  border-top-color: var(--brand);
-  border-radius: 50%;
-  animation: turn 1s linear infinite;
+.missing {
+  color: var(--missing);
 }
 
-.state-failed {
-  border-left: 4px solid var(--danger);
+.came-back {
+  color: var(--back-home);
 }
 
-.state-failed .state-title {
-  color: var(--danger);
-}
-
-@keyframes turn {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .loading-mark {
-    animation: none;
-  }
-}
-
-.notice {
-  padding: 0.75rem 1rem;
-  border-left: 4px solid var(--warning);
-  background: var(--warning-back);
-}
-
-/* One run: its pages, and the summary */
-
-.run-nav {
-  display: flex;
-  gap: 1.5rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.run-nav a {
-  padding: 0.625rem 0;
-  border-bottom: 3px solid transparent;
-  color: var(--muted);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.run-nav a:hover {
-  border-color: var(--line);
-}
-
-.run-nav a[aria-current] {
-  border-color: var(--brand);
-  color: var(--ink);
-}
-
-.run-label {
-  margin-top: -1rem;
-}
-
-.panel {
-  display: grid;
-  gap: 0.5rem;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-/* The amount shrinks to stay on one line: a money figure broken in two is easy to misread. */
+/* The one number a page is about. It shrinks to stay on one line: an amount broken in two is easy to misread. */
 .big-money {
-  font-size: min(2.75rem, calc((100vw - 4.75rem) / var(--characters) / 0.58));
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: min(var(--amount), calc((100vw - 2 * var(--margin)) / var(--characters) / 0.5));
+  font-weight: 750;
+  font-stretch: 80%;
+  line-height: 1;
   white-space: nowrap;
-}
-
-.money-lost {
-  color: var(--danger);
+  font-variant-numeric: tabular-nums;
 }
 
 .big-answer {
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: var(--amount);
+  font-weight: 750;
+  font-stretch: 80%;
+  line-height: 1;
+}
+
+/* A part of a page starts with an ink line. The rows in it are ruled, as in a passbook. */
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.section > p {
+  max-width: 44rem;
 }
 
 .row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 1.5rem;
-  padding-block: 0.875rem;
-  border-top: 1px solid var(--line);
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--rule);
 }
 
 .row:first-child {
   border-top: 0;
 }
 
-.row-name {
-  flex: 1 1 14rem;
+.section > * + .rows > .row:first-child {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--rule);
 }
 
-a.row-name {
-  flex-basis: 7rem;
-}
+/* Loading, empty and failed */
 
-.row-name a,
-a.row-name,
-.row-money {
-  font-weight: 600;
-}
-
-.row-figures {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 40rem) {
-  /* Under a long name there's room for both figures on one line. */
-  .row-name:not(a) + .row-figures {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.75rem;
-    margin-left: 0;
-  }
-}
-
-.row-zero .row-money {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.row-total {
-  border-top: 2px solid var(--ink);
-}
-
-.code {
-  color: var(--muted);
-  font: 0.75rem/1.6 var(--code);
-}
-
-.messages {
-  color: var(--muted);
-  font-size: var(--small);
-}
-
-.messages h2 {
-  font-size: inherit;
-}
-
-/* One payment's story */
-
-.payment-facts {
-  margin-top: -1rem;
-}
-
-.verdict {
-  gap: 1rem;
-  font-size: 1.125rem;
-}
-
-.verdict h2 {
-  font-size: 1.25rem;
-}
-
-.verdict p {
+.state {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
   max-width: 44rem;
+  padding-block: 1.25rem;
+}
+
+.state-title {
+  font-size: var(--section);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.notice {
+  max-width: 44rem;
+  padding-left: 1rem;
+  border-left: 5px solid var(--ink);
+}
+
+/* One run: its pages */
+
+.run-nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.run-nav a {
+  padding-block: 0.625rem;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.run-nav a:hover,
+.run-nav a[aria-current] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px var(--ink);
 }
 
 .id-links {
@@ -381,279 +366,16 @@ a.row-name,
 
 .id-links a {
   display: inline-block;
-  padding-block: 0.5rem;
-}
-
-.timeline {
-  margin: 0.5rem 0 0 0.375rem;
-  border-left: 2px solid var(--line);
-}
-
-.event {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 1rem;
-  position: relative;
-  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
-}
-
-.event::before {
-  content: '';
-  position: absolute;
-  top: 0.9rem;
-  left: calc(-0.375rem - 1px);
-  width: 0.75rem;
-  height: 0.75rem;
-  border: 2px solid var(--surface);
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.event-when,
-.event-origin {
-  grid-column: 1 / -1;
-}
-
-.event-when {
-  color: var(--muted);
-}
-
-.event-amount {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.event-missing {
-  margin: 0.5rem 0 0.5rem 1.25rem;
-  padding-left: 0.75rem;
-  border: 2px dashed var(--danger);
-  border-radius: var(--radius);
-}
-
-.event-missing::before {
-  left: calc(-1.625rem - 3px);
-  border: 2px dashed var(--danger);
-  background: var(--surface);
-}
-
-.event-missing .event-what,
-.event-missing .event-amount {
-  color: var(--danger);
-}
-
-.source {
-  display: inline-block;
-  margin-right: 0.5rem;
-  padding: 0 0.5rem;
-  border: 1px solid currentColor;
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-size: var(--small);
-}
-
-@media (max-width: 40rem) {
-  .source {
-    display: table;
-    margin-bottom: 0.125rem;
-  }
-}
-
-.source-bank {
-  color: var(--brand);
-  font-weight: 600;
-}
-
-.refund {
-  display: grid;
-  gap: 0.25rem;
-}
-
-details.panel {
-  display: block;
-}
-
-summary {
-  width: fit-content;
-  padding-block: 0.25rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.movement {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-
-.movement dl {
-  max-width: 24rem;
-  margin-top: 0.25rem;
-}
-
-.movement dl > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 1rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.movement dd {
-  margin-left: auto;
-}
-
-/* Bank lines with no payment */
-
-.intro {
-  max-width: 44rem;
-}
-
-.bank-lines {
-  display: grid;
-  gap: 0.75rem;
-}
-
-/* The payment list */
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 1rem;
-}
-
-.field {
-  display: grid;
-  flex: 1 1 9rem;
-  gap: 0.25rem;
-  min-width: 0;
-  font-size: var(--small);
-  font-weight: 600;
-}
-
-.field-id {
-  flex-grow: 2;
-  flex-basis: 20rem;
-}
-
-.id-search {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.id-search button {
-  flex: none;
-}
-
-select,
-input {
-  width: 100%;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #7c8c8a;
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem; /* smaller makes a phone zoom in on focus */
-  font-weight: 400;
-}
-
-.clear-filters {
   padding-block: 0.625rem;
 }
 
-.payments {
-  display: grid;
-  gap: 1rem;
-}
-
-.payment-table {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-collapse: collapse;
-  background: var(--surface);
-  font-size: 0.9375rem;
-}
-
-.payment-table th,
-.payment-table td {
-  padding: 0.625rem 0.75rem;
-  border-top: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
-}
-
-.payment-table thead th {
-  color: var(--muted);
-  font-size: var(--small);
-  vertical-align: bottom;
-  overflow-wrap: normal;
-}
-
-.payment-table .amount {
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.amount span,
-.ids span {
-  display: block;
-}
-
-.ids {
-  font: 0.8125rem/1.6 var(--code);
-}
-
-.payment-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  gap: 0.75rem;
-}
-
-.payment-card {
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.card-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 1rem;
-  font-size: 1.125rem;
-}
-
-.payment-card dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
-  margin-block: 0.75rem;
-  font-size: 0.9375rem;
-}
-
-.payment-card dt {
-  color: var(--muted);
-}
-
-.card-link {
-  display: block;
-  width: fit-content;
-  padding-block: 0.625rem;
-  font-weight: 600;
-}
+/* A word with a mark. The marks have three shapes, so no colour is needed to tell them apart. */
 
 .status {
   display: inline-block;
   position: relative;
   padding-left: 1.125rem;
   overflow-wrap: break-word;
-  font-weight: 600;
 }
 
 .status::before {
@@ -661,39 +383,23 @@ input {
   position: absolute;
   top: 0.4em;
   left: 0;
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.625rem;
+  height: 0.625rem;
   border: 2px solid currentColor;
-}
-
-.status-good {
-  color: var(--good);
+  border-radius: 50%;
 }
 
 .status-good::before {
-  border-radius: 50%;
   background: currentColor;
 }
 
-.status-bad {
-  color: var(--danger);
-}
-
+/* A cross */
 .status-bad::before {
-  background: currentColor;
-  transform: rotate(45deg) scale(0.85);
-}
-
-.status-open {
-  color: var(--warning);
-}
-
-.status-open::before {
-  border-radius: 50%;
-}
-
-.problem-names li + li {
-  margin-top: 0.25rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(45deg, transparent 41%, currentColor 41% 59%, transparent 59%),
+    linear-gradient(-45deg, transparent 41%, currentColor 41% 59%, transparent 59%);
 }
 
 .list-end {
@@ -703,119 +409,16 @@ input {
 }
 
 .list-error {
-  color: var(--danger);
+  color: var(--missing);
 }
 
-button[aria-disabled='true'] {
-  border-color: var(--line);
-  color: var(--muted);
-  cursor: progress;
+details.section {
+  display: block;
 }
 
-button.main-action[aria-disabled='true'] {
-  background: var(--page);
-}
-
-/* The demo: starting a run, and watching it */
-
-.start-run {
-  display: grid;
-  justify-items: start;
-  gap: 0.75rem;
-}
-
-.waiting {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.start-failed {
-  max-width: 44rem;
-  padding: 0.75rem 1rem;
-  border-left: 4px solid var(--danger);
-  background: var(--surface);
-}
-
-/* It must stay on the page to be read aloud later, but an empty line would leave a gap. */
-.demo-progress:empty {
-  position: absolute;
-}
-
-.step {
-  display: grid;
-  grid-template-columns: 2rem 1fr auto;
-  gap: 0.125rem 0.75rem;
-}
-
-.step-number {
-  width: 2rem;
-  height: 2rem;
-  border: 2px solid var(--muted);
-  border-radius: 50%;
-  color: var(--muted);
-  font-weight: 700;
-  line-height: calc(2rem - 4px);
-  text-align: center;
-}
-
-.step-name,
-.step-state {
-  align-self: center;
-}
-
-.step-state {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.step-detail {
-  grid-column: 2 / -1;
-}
-
-.step-done .step-number {
-  border-color: var(--good);
-  background: var(--good);
-  color: var(--surface);
-}
-
-.step-done .step-state {
-  color: var(--good);
-}
-
-.step-now .step-number {
-  border-color: var(--brand);
-  color: var(--brand);
-}
-
-.step-now .step-state {
-  color: var(--brand);
-}
-
-.step-stopped .step-number,
-.step-stopped .step-state {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-.next-pages {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem 1.5rem;
-}
-
-.example-link {
-  display: inline-block;
-  padding-block: 0.375rem;
-  font-weight: 600;
-}
-
-.run-notes {
-  display: grid;
-  gap: 0.5rem;
+summary {
+  width: fit-content;
+  padding-block: 0.625rem;
+  font-weight: 650;
+  cursor: pointer;
 }
