@@ -17,6 +17,7 @@
     "migrate": "node server/src/run-migrations.js",
     "build": "npm run build --workspace web",
     "test": "node --test --test-concurrency=1 \"server/test/**/*.test.js\" \"sim/test/**/*.test.js\" \"web/test/**/*.test.js\"",
+    "test:python": "python -m unittest discover -s python/tests -t python",
     "lint": "eslint ."
   },
   "devDependencies": {
