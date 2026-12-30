@@ -18,7 +18,8 @@ GRANT ALL PRIVILEGES ON `paisa\_trail%`.* TO 'paisa_trail'@'localhost';
 CREATE DATABASE paisa_trail CHARACTER SET utf8mb4;
 ```
 
-This user can only reach databases whose names start with `paisa_trail`.
+This user can only reach databases whose names start with `paisa_trail`. The tests use one of their own, `paisa_trail_test`, and
+empty it on every run.
 
 ## 2. Fill in the settings
 
@@ -29,7 +30,10 @@ double quotes. Git ignores `.env`.
 
 ```
 npm install
+npm run migrate
 npm run dev
 ```
+
+`npm run migrate` creates or updates the tables. Run it again after pulling new code.
 
 The dashboard is at http://localhost:5173 and the API at http://localhost:3000.
