@@ -4,6 +4,20 @@ import { formatCount, formatRupees } from '../lib/money.js';
 export function MoneyAtRisk({ summary }) {
   const { matching, moneyAtRiskPaise, problems, payments, messages } = summary;
 
+  if (matching.state === 'waiting') {
+    return (
+      <section className="panel" aria-labelledby="risk-heading">
+        <h2 id="risk-heading">Money at risk</h2>
+        <p className="big-answer" role="status">
+          Checking now
+        </p>
+        <p>
+          We are comparing the shop&apos;s orders, the payment company&apos;s messages and the bank&apos;s statement. This
+          page updates by itself when the check is done.
+        </p>
+      </section>
+    );
+  }
   if (matching.state !== 'done') {
     return (
       <section className="panel" aria-labelledby="risk-heading">

@@ -1,5 +1,6 @@
 import { PageHeading } from '../components/PageHeading.jsx';
 import { RunNav } from '../components/RunNav.jsx';
+import { Loading } from '../components/States.jsx';
 import { paymentsAddress } from '../lib/address.js';
 import { formatCount } from '../lib/money.js';
 import { useSummary } from '../summary/useSummary.js';
@@ -7,9 +8,9 @@ import { Filters } from './Filters.jsx';
 import { PaymentList } from './PaymentList.jsx';
 
 export function PaymentsPage({ runId, filters }) {
-  const { summary } = useSummary(runId);
-  // null until we know: an empty "problems" can mean "none found" or "nobody looked".
-  const isChecked = summary && summary.matching.state === 'done';
+  const { summary, error } = useSummary(runId);
+  // An empty "problems" can mean "none found" or "nobody looked". Only the summary knows which.
+  const matchingState = summary?.matching.state ?? null;
   const waiting = summary?.messages.waiting ?? 0;
 
   return (
@@ -18,8 +19,13 @@ export function PaymentsPage({ runId, filters }) {
       <PageHeading>Payments</PageHeading>
       {summary && <p className="muted run-label">Simulated run: {summary.label}. Newest first.</p>}
       <Filters runId={runId} filters={filters} />
-      {isChecked === false && (
+      {matchingState === 'not_run' && (
         <p className="notice">These payments haven&apos;t been checked for problems yet.</p>
+      )}
+      {matchingState === 'waiting' && (
+        <p className="notice">
+          Checking these payments for problems now. The list loads again by itself when that&apos;s done.
+        </p>
       )}
       {waiting > 0 && (
         <p className="notice">
@@ -28,8 +34,18 @@ export function PaymentsPage({ runId, filters }) {
         </p>
       )}
       {/* Each set of filters gets a list of its own. When the filters change, the old list is gone, so an answer
-          that comes late has nowhere to appear. */}
-      <PaymentList key={paymentsAddress(runId, filters)} runId={runId} filters={filters} isChecked={isChecked} />
+          that comes late has nowhere to appear. The same goes for a finished check. The list waits for the summary:
+          rows loaded before a check finished would otherwise be labelled "None found". */}
+      {summary || error ? (
+        <PaymentList
+          key={`${paymentsAddress(runId, filters)} ${summary?.matching.finishedAt}`}
+          runId={runId}
+          filters={filters}
+          matchingState={matchingState}
+        />
+      ) : (
+        <Loading>Loading payments…</Loading>
+      )}
     </>
   );
 }

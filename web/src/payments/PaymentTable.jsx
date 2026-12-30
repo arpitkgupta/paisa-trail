@@ -1,9 +1,11 @@
+import { Link } from '../components/Link.jsx';
 import { Time } from '../components/Time.jsx';
+import { paymentAddress } from '../lib/address.js';
 import { formatRupees } from '../lib/money.js';
 import { METHODS, ORDER_STATUSES, PAYMENT_STATUSES, REFUND_STATUSES } from '../lib/words.js';
 import { ProblemNames, Status } from './parts.jsx';
 
-export function PaymentTable({ payments, isChecked }) {
+export function PaymentTable({ runId, payments, matchingState }) {
   return (
     <table className="payment-table">
       <thead>
@@ -23,7 +25,7 @@ export function PaymentTable({ payments, isChecked }) {
         {payments.map((payment) => (
           <tr key={payment.paymentId}>
             <th scope="row" className="ids">
-              {payment.paymentId}
+              <Link href={paymentAddress(runId, payment.paymentId)}>{payment.paymentId}</Link>
               <span className="muted">{payment.orderId}</span>
             </th>
             <td>
@@ -43,7 +45,7 @@ export function PaymentTable({ payments, isChecked }) {
               <Status code={payment.refundStatus} names={REFUND_STATUSES} none="None" />
             </td>
             <td>
-              <ProblemNames codes={payment.problems} isChecked={isChecked} />
+              <ProblemNames codes={payment.problems} matchingState={matchingState} />
             </td>
           </tr>
         ))}

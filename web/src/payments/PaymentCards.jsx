@@ -1,9 +1,11 @@
+import { Link } from '../components/Link.jsx';
 import { Time } from '../components/Time.jsx';
+import { paymentAddress } from '../lib/address.js';
 import { formatRupees } from '../lib/money.js';
 import { METHODS, ORDER_STATUSES, PAYMENT_STATUSES, REFUND_STATUSES } from '../lib/words.js';
 import { ProblemNames, Status } from './parts.jsx';
 
-export function PaymentCards({ payments, isChecked }) {
+export function PaymentCards({ runId, payments, matchingState }) {
   return (
     <ul className="payment-cards">
       {payments.map((payment) => (
@@ -30,9 +32,16 @@ export function PaymentCards({ payments, isChecked }) {
             </dd>
             <dt>Problems</dt>
             <dd>
-              <ProblemNames codes={payment.problems} isChecked={isChecked} />
+              <ProblemNames codes={payment.problems} matchingState={matchingState} />
             </dd>
           </dl>
+          <Link
+            className="card-link"
+            href={paymentAddress(runId, payment.paymentId)}
+            aria-label={`See what happened to payment ${payment.paymentId}`}
+          >
+            See what happened
+          </Link>
           <p className="ids">
             {payment.paymentId}
             <span className="muted">{payment.orderId}</span>

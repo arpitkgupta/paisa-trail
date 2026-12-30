@@ -8,20 +8,20 @@ import { PaymentCards } from './PaymentCards.jsx';
 import { PaymentTable } from './PaymentTable.jsx';
 import { usePaymentPages } from './usePaymentPages.js';
 
-export function PaymentList({ runId, filters, isChecked }) {
+export function PaymentList({ runId, filters, matchingState }) {
   const { payments, nextCursor, error, isLoading, loadMore, tryAgain } = usePaymentPages(runId, filters);
   const isWide = useIsWide();
 
   if (payments.length === 0) {
     if (isLoading) return <Loading>Loading payments…</Loading>;
     if (error) return <RunFailed error={error} onRetry={tryAgain} />;
-    return <NothingFound runId={runId} filters={filters} isChecked={isChecked} />;
+    return <NothingFound runId={runId} filters={filters} matchingState={matchingState} />;
   }
 
   const View = isWide ? PaymentTable : PaymentCards;
   return (
     <section className="payments" aria-label="Payments">
-      <View payments={payments} isChecked={isChecked} />
+      <View runId={runId} payments={payments} matchingState={matchingState} />
       <ListEnd
         count={payments.length}
         hasMore={nextCursor !== null}
@@ -33,12 +33,12 @@ export function PaymentList({ runId, filters, isChecked }) {
   );
 }
 
-function NothingFound({ runId, filters, isChecked }) {
+function NothingFound({ runId, filters, matchingState }) {
   const { status, problem, q } = filters;
   if (!status && !problem && !q) return <Empty title="No payments have arrived yet" />;
   return (
     <Empty title="No payments match these filters">
-      {problem && isChecked === false && (
+      {problem && matchingState && matchingState !== 'done' && (
         <p>This run hasn&apos;t been checked for problems yet, so the problem filter can&apos;t find anything.</p>
       )}
       {q && <p>The search needs the whole id. Capital and small letters are different.</p>}

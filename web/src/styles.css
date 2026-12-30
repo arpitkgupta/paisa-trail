@@ -613,6 +613,13 @@ input {
   color: var(--muted);
 }
 
+.card-link {
+  display: block;
+  width: fit-content;
+  padding-block: 0.625rem;
+  font-weight: 600;
+}
+
 .status {
   display: inline-block;
   position: relative;
