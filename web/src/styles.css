@@ -36,12 +36,14 @@ h1,
 h2,
 p,
 ul,
+ol,
 dl,
 dd {
   margin: 0;
 }
 
-ul {
+ul,
+ol {
   padding: 0;
   list-style: none;
 }
@@ -210,7 +212,7 @@ main:focus {
   background: var(--warning-back);
 }
 
-/* One run: its two pages, and the summary */
+/* One run: its pages, and the summary */
 
 .run-nav {
   display: flex;
@@ -332,6 +334,155 @@ a.row-name,
 
 .messages h2 {
   font-size: inherit;
+}
+
+/* One payment's story */
+
+.payment-facts {
+  margin-top: -1rem;
+}
+
+.verdict {
+  gap: 1rem;
+  font-size: 1.125rem;
+}
+
+.verdict h2 {
+  font-size: 1.25rem;
+}
+
+.verdict p {
+  max-width: 44rem;
+}
+
+.id-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  font: 0.8125rem/1.6 var(--code);
+}
+
+.id-links a {
+  display: inline-block;
+  padding-block: 0.5rem;
+}
+
+.timeline {
+  margin: 0.5rem 0 0 0.375rem;
+  border-left: 2px solid var(--line);
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 1rem;
+  position: relative;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+}
+
+.event::before {
+  content: '';
+  position: absolute;
+  top: 0.9rem;
+  left: calc(-0.375rem - 1px);
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.event-when,
+.event-origin {
+  grid-column: 1 / -1;
+}
+
+.event-when {
+  color: var(--muted);
+}
+
+.event-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-missing {
+  margin: 0.5rem 0 0.5rem 1.25rem;
+  padding-left: 0.75rem;
+  border: 2px dashed var(--danger);
+  border-radius: var(--radius);
+}
+
+.event-missing::before {
+  left: calc(-1.625rem - 3px);
+  border: 2px dashed var(--danger);
+  background: var(--surface);
+}
+
+.event-missing .event-what,
+.event-missing .event-amount {
+  color: var(--danger);
+}
+
+.source {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+@media (max-width: 40rem) {
+  .source {
+    display: table;
+    margin-bottom: 0.125rem;
+  }
+}
+
+.source-bank {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.refund {
+  display: grid;
+  gap: 0.25rem;
+}
+
+details.panel {
+  display: block;
+}
+
+summary {
+  width: fit-content;
+  padding-block: 0.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.movement {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.movement dl {
+  max-width: 24rem;
+  margin-top: 0.25rem;
+}
+
+.movement dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.movement dd {
+  margin-left: auto;
 }
 
 /* The payment list */

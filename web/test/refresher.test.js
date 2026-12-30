@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { startRefreshing } from '../src/summary/refresher.js';
+import { startRefreshing } from '../src/lib/refresher.js';
 
 // Lets the answers that are ready be handled before the test goes on.
 const settle = () => new Promise((resolve) => setImmediate(resolve));

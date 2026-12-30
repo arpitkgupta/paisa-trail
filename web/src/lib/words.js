@@ -36,3 +36,33 @@ export const ORDER_STATUSES = { paid: 'Paid', failed: 'Failed', pending: 'Pendin
 export const REFUND_STATUSES = { processed: 'Sent', failed: 'Failed', created: 'Requested' };
 
 export const METHODS = { upi: 'UPI', card: 'Card', netbanking: 'Net banking' };
+
+export const SOURCES = { shop: 'Shop', payment_company: 'Payment company', bank: 'Bank' };
+
+export const EVENTS = {
+  'order.created': 'Order placed',
+  'order.pending': 'Order marked as pending',
+  'order.paid': 'Order marked as paid',
+  'order.failed': 'Order marked as failed',
+  'payment.created': 'The customer started paying',
+  'payment.paid': 'Payment marked as paid',
+  'payment.failed': 'Payment marked as failed',
+  'refund.created': 'Refund requested',
+  'refund.processed': 'Refund marked as sent',
+  'refund.failed': 'Refund marked as failed',
+  'bank.debit': "Money left the customer's account",
+  'bank.credit': "Money came back to the customer's account",
+};
+
+// What should have happened and didn't.
+export const MISSING_EVENTS = {
+  'order.paid': 'The shop never marked the order as paid',
+  'bank.debit': "The money never left the customer's account",
+  'bank.credit': 'The money never came back',
+};
+
+export const ACCOUNTS = {
+  customer: 'Customer',
+  payment_company: 'Payment company',
+  on_the_way_back: 'On its way back',
+};

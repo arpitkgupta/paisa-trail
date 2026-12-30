@@ -8,13 +8,14 @@ export function readAddress(pathname, search = '') {
   } catch {
     return { page: 'unknown' }; // a broken %-code
   }
-  const [first, runId, last] = parts;
+  const [first, runId, view, paymentId] = parts;
   if (parts.length === 0) return { page: 'home' };
   if (first !== 'runs' || !runId) return { page: 'unknown' };
   if (parts.length === 2) return { page: 'summary', runId };
-  if (parts.length === 3 && last === 'payments') {
+  if (parts.length === 3 && view === 'payments') {
     return { page: 'payments', runId, filters: readFilters(search) };
   }
+  if (parts.length === 4 && view === 'payments') return { page: 'payment', runId, paymentId };
   return { page: 'unknown' };
 }
 
@@ -38,4 +39,8 @@ export function summaryAddress(runId) {
 
 export function paymentsAddress(runId, { status, problem, q } = {}) {
   return `${summaryAddress(runId)}/payments${writeQuery({ status, problem, q })}`;
+}
+
+export function paymentAddress(runId, paymentId) {
+  return `${paymentsAddress(runId)}/${encodeURIComponent(paymentId)}`;
 }

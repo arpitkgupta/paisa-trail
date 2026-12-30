@@ -5,6 +5,7 @@ import { readAddress } from './lib/address.js';
 import { useAddress } from './lib/navigation.js';
 import { HomePage } from './pages/HomePage.jsx';
 import { UnknownPage } from './pages/UnknownPage.jsx';
+import { StoryPage } from './payment/StoryPage.jsx';
 import { PaymentsPage } from './payments/PaymentsPage.jsx';
 import { SummaryPage } from './summary/SummaryPage.jsx';
 
@@ -14,6 +15,10 @@ const PAGES = {
   payments: {
     title: 'Payments - Paisa Trail',
     show: ({ runId, filters }) => <PaymentsPage runId={runId} filters={filters} />,
+  },
+  payment: {
+    title: 'One payment - Paisa Trail',
+    show: ({ runId, paymentId }) => <StoryPage runId={runId} paymentId={paymentId} />,
   },
   unknown: { title: 'Page not found - Paisa Trail', show: () => <UnknownPage /> },
 };

@@ -1,34 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { getSummary } from '../api/client.js';
-import { startRefreshing } from './refresher.js';
+import { useRefreshing } from '../lib/useRefreshing.js';
 
-const REFRESH_EVERY_MS = 5000;
+// The check starts only after the last message is handled, so there are two things to wait for.
+const isUnfinished = ({ messages, matching }) => messages.waiting > 0 || matching.state === 'waiting';
 
-// summary stays on the page when a later refresh fails; error says that it did.
 export function useSummary(runId) {
-  const [result, setResult] = useState({ summary: null, error: null });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    const refresher = startRefreshing({
-      load: (signal) => getSummary(runId, signal),
-      onAnswer: (summary) => setResult({ summary, error: null }),
-      onError: (error) => setResult((before) => ({ ...before, error })),
-      expectsMore: (summary) => summary.messages.waiting > 0,
-      isHidden: () => document.hidden,
-      everyMs: REFRESH_EVERY_MS,
-    });
-    document.addEventListener('visibilitychange', refresher.visibilityChanged);
-    return () => {
-      document.removeEventListener('visibilitychange', refresher.visibilityChanged);
-      refresher.stop();
-    };
-  }, [runId, attempt]);
-
-  const reload = useCallback(() => {
-    setResult({ summary: null, error: null });
-    setAttempt((count) => count + 1);
-  }, []);
-
-  return { ...result, reload };
+  const load = useCallback((signal) => getSummary(runId, signal), [runId]);
+  const { answer: summary, error, reload } = useRefreshing(load, isUnfinished);
+  return { summary, error, reload };
 }

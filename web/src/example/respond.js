@@ -1,6 +1,7 @@
 // Stands in for the API while working on the page. Development only: see src/api/client.js.
 import { PAYMENT_STATUSES, PROBLEMS } from '../lib/words.js';
 import { examplePage } from './payments.js';
+import { exampleStories } from './stories.js';
 import { exampleSummaries } from './summaries.js';
 
 const NOT_FOUND = [404, 'RUN_NOT_FOUND', "This run doesn't exist or has been removed."];
@@ -12,7 +13,7 @@ const NO_NETWORK = 'run_offline';
 
 export async function exampleResponse(path, signal) {
   const url = new URL(path, 'http://example.invalid');
-  const [, , , runId, view] = url.pathname.split('/');
+  const [, , , runId, view, paymentId] = url.pathname.split('/');
 
   await wait(runId === NEVER_ANSWERS ? 1e9 : 150, signal);
   if (runId === NO_NETWORK) throw new TypeError('No network');
@@ -21,10 +22,16 @@ export async function exampleResponse(path, signal) {
   if (!summary) return failure(...(FAILURES[runId] ?? NOT_FOUND));
   if (view === 'summary') return Response.json({ runId, ...summary });
 
+  const stories = exampleStories(runId, summary);
+  if (view === 'payments' && paymentId) {
+    const story = stories.find(({ payment }) => payment.paymentId === paymentId);
+    return story ? Response.json(story) : failure(404, 'PAYMENT_NOT_FOUND', "This run has no payment with this id.");
+  }
+
   const query = Object.fromEntries(url.searchParams);
   const wrong = wrongFilter(query);
   if (wrong) return failure(400, 'INVALID_QUERY', `"${wrong}" has a value we don't know.`);
-  return Response.json(examplePage(runId, summary, query));
+  return Response.json(examplePage(stories, query));
 }
 
 function wrongFilter({ status, problem }) {

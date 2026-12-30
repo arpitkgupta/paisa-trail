@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { paymentsAddress, readAddress, summaryAddress } from '../src/lib/address.js';
+import { paymentAddress, paymentsAddress, readAddress, summaryAddress } from '../src/lib/address.js';
 
 const runId = 'run_5f0c1d9e7a3b48c2a6d4e8f01b2c3d4e';
 const noFilters = { status: '', problem: '', q: '' };
@@ -15,10 +15,11 @@ test('each address opens its page, with or without a slash at the end', () => {
   assert.deepEqual(open(`/runs/${runId}`), { page: 'summary', runId });
   assert.deepEqual(open(`/runs/${runId}/`), { page: 'summary', runId });
   assert.deepEqual(open(`/runs/${runId}/payments`), { page: 'payments', runId, filters: noFilters });
+  assert.deepEqual(open(`/runs/${runId}/payments/pay_9sXb3Rk1`), { page: 'payment', runId, paymentId: 'pay_9sXb3Rk1' });
 });
 
 test('anything else is an unknown page', () => {
-  for (const address of ['/runs', '/runs/', '/run/x', `/runs/${runId}/refunds`, `/runs/${runId}/payments/x`, '/%E0%A4%A']) {
+  for (const address of ['/runs', '/runs/', '/run/x', `/runs/${runId}/refunds`, `/runs/${runId}/payments/x/y`, '/%E0%A4%A']) {
     assert.deepEqual(open(address), { page: 'unknown' }, address);
   }
 });
@@ -44,4 +45,5 @@ test('spaces around a pasted id are dropped, a wrong value is kept for the API t
 test('a strange run id cannot change the address it is put into', () => {
   assert.equal(summaryAddress('a/b?c'), '/runs/a%2Fb%3Fc');
   assert.deepEqual(open('/runs/a%2Fb%3Fc'), { page: 'summary', runId: 'a/b?c' });
+  assert.equal(paymentAddress(runId, '../x'), `/runs/${runId}/payments/..%2Fx`);
 });

@@ -72,10 +72,19 @@ function receiving() {
   return { ...notRun, label: 'still receiving', messages: { waiting: stillWaiting, done: 2310 - stillWaiting, parked: 3 } };
 }
 
+// The check is asked for, and done after a few looks.
+let looksUntilChecked = 4;
+function checking() {
+  looksUntilChecked -= 1;
+  if (looksUntilChecked <= 0) return { ...normal, label: 'checked a moment ago' };
+  return { ...notRun, label: 'being checked', matching: { state: 'waiting', finishedAt: null } };
+}
+
 export const exampleSummaries = {
   run_example: () => normal,
   run_notchecked: () => notRun,
   run_receiving: receiving,
+  run_checking: checking,
   run_nothing: () => empty,
   run_clean1: () => clean,
   run_huge01: () => huge,

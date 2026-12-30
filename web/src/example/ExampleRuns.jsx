@@ -5,6 +5,7 @@ const RUNS = {
   run_example: 'checked, with problems',
   run_notchecked: 'not checked yet',
   run_receiving: 'messages still arriving',
+  run_checking: 'being checked, done after a few looks',
   run_nothing: 'nothing in it yet',
   run_clean1: 'checked, no problems',
   run_huge01: 'very large numbers',
