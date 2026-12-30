@@ -7,8 +7,8 @@ const REFUND_TYPES = ['refund.created', 'refund.processed', 'refund.failed'];
 export function saveMessageRoute(pool) {
   return async (req, res) => {
     const message = readMessage(req.json);
-    await saveMessage(pool, message, req.body);
-    res.json({ received: true, duplicate: false });
+    const isNew = await saveMessage(pool, message, req.body);
+    res.json({ received: true, duplicate: !isNew });
   };
 }
 
@@ -47,6 +47,8 @@ function readRefund(value, type) {
   };
 }
 
+// Returns false when this run already has the message. We don't look first and insert after: two copies arriving
+// together would both find nothing. The table's unique key lets exactly one of them in.
 // `bytes` is the body exactly as it came: the proof of what we were told.
 async function saveMessage(pool, message, bytes) {
   try {
@@ -56,8 +58,15 @@ async function saveMessage(pool, message, bytes) {
       message.payment.paymentId,
       bytes,
     ]);
+    return true;
   } catch (error) {
     if (error.code === 'ER_NO_REFERENCED_ROW_2') throw runNotFound();
+    if (isRepeatedMessage(error)) return false;
     throw error;
   }
+}
+
+// Checks which key was hit, so a clash on any other key is still reported as an error.
+function isRepeatedMessage(error) {
+  return error.code === 'ER_DUP_ENTRY' && error.sqlMessage.endsWith("for key 'messages.messages_once'");
 }

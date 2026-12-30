@@ -179,6 +179,48 @@ test('the largest amount, a null reference, a refund and a time without millisec
   assert.equal((await send(messagesUrl, message)).status, 200);
 });
 
+test('20 copies of one message sent at the same moment are saved once', async () => {
+  const copies = Array.from({ length: 20 }, () => send(messagesUrl, paymentMessage()));
+
+  const answers = await Promise.all(copies);
+
+  assert.ok(answers.every((answer) => answer.status === 200 && answer.body.received));
+  assert.equal(answers.filter((answer) => answer.body.duplicate === false).length, 1);
+  assert.equal((await savedMessages()).length, 1);
+});
+
+test('the first copy is kept when a repeat says something else', async () => {
+  const first = paymentMessage();
+  await send(messagesUrl, first);
+
+  const answer = await send(messagesUrl, paymentMessage({ type: 'payment.failed' }));
+
+  assert.deepEqual(answer, { status: 200, body: { received: true, duplicate: true } });
+  const [saved] = await savedMessages();
+  assert.deepEqual(JSON.parse(saved.body), first);
+});
+
+test('the same event id is a new message in another run, and when only its capitals differ', async () => {
+  await addRun(pool, OTHER_RUN_ID);
+  await send(messagesUrl, paymentMessage());
+  for (const changes of [{ runId: OTHER_RUN_ID }, { eventId: 'evt_qM81lZt4' }]) {
+    const answer = await send(messagesUrl, paymentMessage(changes));
+    assert.equal(answer.body.duplicate, false);
+  }
+  assert.equal((await savedMessages()).length, 3);
+});
+
+test('a clash on any other unique key is an error, not a repeat', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  await send(messagesUrl, paymentMessage());
+  await pool.query('ALTER TABLE messages ADD UNIQUE KEY one_per_payment (payment_id)');
+  try {
+    assertRefused(await send(messagesUrl, paymentMessage({ eventId: 'evt_another1' })), 500, 'SERVER_ERROR');
+  } finally {
+    await pool.query('ALTER TABLE messages DROP KEY one_per_payment');
+  }
+});
+
 test('starting a run gives a new id that can not be guessed, and saves the label and the clock', async () => {
   const label = '✓'.repeat(99) + '😀';
   const first = await send(runsUrl, { label, asOf: '2026-12-30T00:00:00.123Z' });
