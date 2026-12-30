@@ -1,7 +1,6 @@
+import { readBatch, sortById } from './batch.js';
 import { runNotFound } from './errors.js';
-import { check, readAmount, readChoice, readId, readObject, readTime } from './fields.js';
-
-const MAX_ORDERS = 500;
+import { readAmount, readChoice, readId, readObject, readTime } from './fields.js';
 
 export function saveOrdersRoute(pool) {
   return async (req, res) => {
@@ -14,14 +13,12 @@ export function saveOrdersRoute(pool) {
 function readOrders(json) {
   const body = readObject(json, 'The body');
   const runId = readId(body, 'runId', 'run_');
-  const count = Array.isArray(body.orders) ? body.orders.length : 0;
-  check(count >= 1 && count <= MAX_ORDERS, 'orders', `must be a list of 1 to ${MAX_ORDERS} orders`);
-  return { runId, orders: body.orders.map(readOrder) };
+  return { runId, orders: readBatch(body, 'orders', readOrder) };
 }
 
-function readOrder(value, index) {
-  const order = readObject(value, `orders[${index}]`);
-  const path = `orders[${index}].`;
+function readOrder(value, name) {
+  const order = readObject(value, name);
+  const path = `${name}.`;
   return {
     orderId: readId(order, 'orderId', 'ord_', path),
     amountPaise: readAmount(order, 'amountPaise', path),
@@ -33,10 +30,8 @@ function readOrder(value, index) {
 
 // One statement, so the whole batch is saved or none of it.
 // MySQL sets the columns from top to bottom, so updated_at must come last: the lines above compare with its old value.
-// Sorted, so that two batches with the same orders lock them in the same order and can't deadlock.
 async function saveOrders(pool, runId, orders) {
-  const sorted = orders.toSorted((a, b) => (a.orderId < b.orderId ? -1 : a.orderId > b.orderId ? 1 : 0));
-  const rows = sorted.map((o) => [runId, o.orderId, o.amountPaise, o.status, o.createdAt, o.updatedAt]);
+  const rows = sortById(orders, 'orderId').map((o) => [runId, o.orderId, o.amountPaise, o.status, o.createdAt, o.updatedAt]);
   try {
     await pool.query(
       `INSERT INTO orders (run_id, order_id, amount_paise, status, created_at, updated_at)

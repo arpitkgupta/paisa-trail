@@ -41,3 +41,14 @@ export function order(changes = {}) {
     ...changes,
   };
 }
+
+export function bankLine(changes = {}) {
+  return {
+    lineId: 'line_c4Wn8Zp2',
+    direction: 'debit',
+    amountPaise: 49900,
+    bankReference: '636312345678',
+    postedAt: '2026-12-28T09:14:30.000Z',
+    ...changes,
+  };
+}

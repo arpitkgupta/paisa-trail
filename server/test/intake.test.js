@@ -243,6 +243,22 @@ test('a run with a wrong label or clock is refused', async () => {
   assertRefused(await send(runsUrl, { label: 'x', asOf }, { signature: 'no' }), 401, 'BAD_SIGNATURE');
 });
 
+test('a run says how many days a refund may take, from 1 to 30, and normally 5', async () => {
+  const asOf = '2026-12-30T00:00:00.000Z';
+  const savedDays = async (body) => {
+    const answer = await send(runsUrl, { label: 'x', asOf, ...body });
+    assert.equal(answer.status, 201, JSON.stringify(answer.body));
+    const [[run]] = await pool.query('SELECT refund_due_days AS days FROM runs WHERE id = ?', [answer.body.runId]);
+    return run.days;
+  };
+  assert.equal(await savedDays({}), 5);
+  assert.equal(await savedDays({ refundDueDays: 1 }), 1);
+  assert.equal(await savedDays({ refundDueDays: 30 }), 30);
+  for (const refundDueDays of [0, 31, 2.5, '5', null]) {
+    assertRefused(await send(runsUrl, { label: 'x', asOf, refundDueDays }), 400, 'INVALID_MESSAGE', /^refundDueDays must /);
+  }
+});
+
 async function savedOrders() {
   const [rows] = await pool.query('SELECT * FROM orders ORDER BY order_id');
   return rows.map((row) => [row.order_id, row.amount_paise, row.status, row.updated_at.toISOString()]);
