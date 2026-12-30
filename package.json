@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "start": "npm start --workspace server",
+    "check-money": "node server/src/ledger/check.js",
     "migrate": "node server/src/run-migrations.js",
     "build": "npm run build --workspace web",
     "test": "node --test --test-concurrency=1 \"server/test/**/*.test.js\" \"sim/test/**/*.test.js\" \"web/test/**/*.test.js\"",

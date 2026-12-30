@@ -30,7 +30,9 @@ Every error has one shape. `message` is safe to show on the page.
 | 404 | `RUN_NOT_FOUND` | no run has this id |
 | 404 | `PAYMENT_NOT_FOUND` | this run has no payment with this id |
 | 404 | `NOT_FOUND` | nothing is at this address |
+| 409 | `ALREADY_RUNNING` | this visitor's demo run isn't finished; `runId` is beside `code` |
 | 413 | `BODY_TOO_LARGE` | the body is over the limit |
+| 429 | `TOO_MANY_RUNS` | a limit of the demo is reached; `Retry-After` and the message say when to try again |
 | 500 | `SERVER_ERROR` | our mistake; the details go to the log, not to the answer |
 | 503 | `DATABASE_DOWN` | the database isn't answering; send it again later |
 
@@ -308,6 +310,7 @@ An empty value is the same as leaving it out. Newest `startedAt` first, then `pa
 
 - `orderStatus` is `null` when the shop has no such order. `refundStatus` is `null` when there's no refund; with several, it's
   the one with the latest `createdAt`, then the largest `refundId`.
+- `problems` has each code once, in the order of the six codes.
 - `nextCursor` is `null` on the last page. Treat it as text with no meaning. While messages are still arriving, a payment can
   move between pages.
 
@@ -390,7 +393,10 @@ An `UNMATCHED` line can have no payment at all, so it can be missing from the pa
 - `payment` has every field of the payment list, and `bankReference`. (Shortened above.)
 - `problems` are the ones that name this payment, in the shape of `/problems`.
 - `otherPaymentIds` are the other tries for the same order.
-- `movements` are in the order they were added; `at` is when we recorded them.
+- `movements` are in the order they were added; `at` is when we recorded them. In `entries` the minus side comes first.
+- Until `matchingState` is `done`, nothing from an earlier check is shown: no problems, no bank events, no missing events, and
+  `arrivedAt` is `null`. The payment list and `/problems` do the same.
+- `arrivedAt` is the first credit, also when it's only a part. `refunds` go by `createdAt`, `otherPaymentIds` by `startedAt`.
 - `events` are sorted by `at`, then in the order of this table, then by id. An order event has `refundId` and `lineId` `null`.
 
 | `type` | `source` | `at` |
@@ -401,7 +407,7 @@ An `UNMATCHED` line can have no payment at all, so it can be missing from the pa
 | `order.pending`, `order.paid`, `order.failed` | `shop` | the order's `updatedAt`, with the status it has now |
 
 `matchedBy` is `reference` or `amount_and_time` on bank events, otherwise `null`. **The gap** is an event with `"missing": true`:
-something that should have happened and didn't. It has no `lineId`, and there is at most one for each problem:
+something that should have happened and didn't. Its amount is what was expected. It has no `lineId`, and there is at most one for each problem:
 
 | Problem | The missing event | `at` |
 |---|---|---|
@@ -464,11 +470,56 @@ calendar dates and is about failed payments. It doesn't cover refunds for paymen
 - One payment can have several problems. A problem names the order, payments, refunds and lines it's about.
 - `moneyAtRiskPaise` counts an order once, at its largest problem, plus every `UNMATCHED` line.
 
+## The public demo
+
+Anyone can press the button, so these two need no signature, and the limits below protect the database.
+
+### `POST /api/demo/runs`: break 1,000 payments
+
+Limit 1 KB. The body is `{}`. There is nothing to choose.
+
+`201`: `{ "runId": "run_5f0c1d9e7a3b48c2a6d4e8f01b2c3d4e" }`
+
+The server makes the run and starts the simulator as a separate process. The simulator sends its records to the same signed
+endpoints as always, over HTTP, asks for the check and compares what was found with its own answers. The server only gets the
+score, after the check is done. The matching never reads it.
+
+| Limit | Value |
+|---|---|
+| one visitor | 1 run at a time, 5 in an hour |
+| everyone together | 2 runs at a time, 60 in 24 hours |
+| a demo run is kept | 24 hours. Older ones are removed when a new one starts |
+| one demo run | 1,000 payments, and 3 minutes before it's stopped and marked `failed` |
+
+A visitor is a keyed hash of the internet address. The address itself is never saved or logged. People behind one address
+share a limit. The limits are checked and the run is added in one step, so pressing the button many times at once can't get past them.
+A run still `running` when the server starts, or after 3 minutes, is marked `failed`.
+
+### `GET /api/demo/runs/:runId`
+
+`404 RUN_NOT_FOUND` when it isn't a demo run.
+
+```json
+{
+  "runId": "run_5f0c1d9e7a3b48c2a6d4e8f01b2c3d4e",
+  "state": "done",
+  "startedAt": "2026-12-30T17:05:00.000Z",
+  "finishedAt": "2026-12-30T17:05:19.000Z",
+  "removedAt": "2026-12-31T17:05:00.000Z",
+  "planted": 65,
+  "score": { "found": 65, "missed": 0, "falseAlarms": 0 }
+}
+```
+
+`planted` is `null` until the simulator has made its data. `score` and `finishedAt` are `null` until the state isn't `running`; a
+`failed` run has no score.
+
 ## Addresses on the page
 
 | Address | Shows |
 |---|---|
-| `/` | what this is; no run is open |
+| `/` | what this is, and the button |
+| `/demo/:runId` | the demo run live: planted, received, checked, found |
 | `/runs/:runId` | the summary |
 | `/runs/:runId/payments?status=&problem=&q=` | the payment list; the filters are the same words as above |
 | `/runs/:runId/payments/:paymentId` | one payment's story |
@@ -491,6 +542,7 @@ The files in `server/migrations/` are the exact version.
 | `problem_records` | one order, payment, refund or line a problem is about | `run_id, problem_no, kind, record_id` |
 | `movements` | one movement of money | `id`; unique `message_id, refund_id` |
 | `entries` | one side of a movement | `movement_id, account` |
+| `demo_runs` | one run started from the public button | `run_id` |
 
 Deleting a run deletes everything in it. A payment can arrive before its order, so nothing in the database forces the order to
 exist.
