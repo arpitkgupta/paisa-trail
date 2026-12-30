@@ -12,6 +12,7 @@ const open = (address) => {
 
 test('each address opens its page, with or without a slash at the end', () => {
   assert.deepEqual(open('/'), { page: 'home' });
+  assert.deepEqual(open(`/demo/${runId}`), { page: 'demo', runId });
   assert.deepEqual(open(`/runs/${runId}`), { page: 'summary', runId });
   assert.deepEqual(open(`/runs/${runId}/`), { page: 'summary', runId });
   assert.deepEqual(open(`/runs/${runId}/payments`), { page: 'payments', runId, filters: noFilters });
@@ -20,7 +21,7 @@ test('each address opens its page, with or without a slash at the end', () => {
 });
 
 test('anything else is an unknown page', () => {
-  for (const address of ['/runs', '/runs/', '/run/x', `/runs/${runId}/refunds`, `/runs/${runId}/payments/x/y`, '/%E0%A4%A']) {
+  for (const address of ['/demo', `/demo/${runId}/x`, '/runs', '/runs/', '/run/x', `/runs/${runId}/refunds`, `/runs/${runId}/payments/x/y`, '/%E0%A4%A']) {
     assert.deepEqual(open(address), { page: 'unknown' }, address);
   }
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { Layout } from './components/Layout.jsx';
+import { DemoPage } from './demo/DemoPage.jsx';
 import { readAddress } from './lib/address.js';
 import { useAddress } from './lib/navigation.js';
 import { HomePage } from './pages/HomePage.jsx';
@@ -12,6 +13,7 @@ import { UnmatchedPage } from './unmatched/UnmatchedPage.jsx';
 
 const PAGES = {
   home: { title: 'Paisa Trail', show: () => <HomePage /> },
+  demo: { title: 'Break 1,000 payments - Paisa Trail', show: ({ runId }) => <DemoPage runId={runId} /> },
   summary: { title: 'Summary - Paisa Trail', show: ({ runId }) => <SummaryPage runId={runId} /> },
   payments: {
     title: 'Payments - Paisa Trail',

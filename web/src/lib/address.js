@@ -10,6 +10,7 @@ export function readAddress(pathname, search = '') {
   }
   const [first, runId, view, paymentId] = parts;
   if (parts.length === 0) return { page: 'home' };
+  if (first === 'demo' && runId && parts.length === 2) return { page: 'demo', runId };
   if (first !== 'runs' || !runId) return { page: 'unknown' };
   if (parts.length === 2) return { page: 'summary', runId };
   if (parts.length === 3 && view === 'payments') {
@@ -32,6 +33,10 @@ export function writeQuery(values) {
   for (const [name, value] of Object.entries(values)) if (value) query.set(name, value);
   const text = query.toString();
   return text && `?${text}`;
+}
+
+export function demoAddress(runId) {
+  return `/demo/${encodeURIComponent(runId)}`;
 }
 
 export function summaryAddress(runId) {

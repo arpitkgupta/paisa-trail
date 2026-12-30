@@ -1,5 +1,5 @@
 import { Link } from '../components/Link.jsx';
-import { summaryAddress } from '../lib/address.js';
+import { demoAddress, summaryAddress } from '../lib/address.js';
 
 const RUNS = {
   run_example: 'checked, with problems',
@@ -15,6 +15,26 @@ const RUNS = {
   run_missing: "doesn't exist",
 };
 
+const DEMO_RUNS = {
+  run_demoplanting: 'live view, stays at the first step',
+  run_demoreceiving: 'live view, stays at the second',
+  run_demochecking: 'live view, stays at the third',
+  run_demoscoring: 'live view, stays at the fourth',
+  run_demodone: 'live view, everything found',
+  run_demomissed: 'live view, some missed',
+  run_demofailed: 'live view, stopped halfway',
+  run_demolost: 'live view, the server goes away after a few looks',
+  run_demogone: 'live view, removed',
+};
+
+const STARTS = {
+  sleepy: 'the site is asleep and fails twice',
+  running: 'a run is already going',
+  limit: 'too many runs',
+  lost: 'no answer when the run is asked for',
+  down: 'the database is down',
+};
+
 export default function ExampleRuns() {
   return (
     <section className="panel">
@@ -24,6 +44,16 @@ export default function ExampleRuns() {
         {Object.entries(RUNS).map(([runId, what]) => (
           <li key={runId}>
             <Link href={summaryAddress(runId)}>{runId}</Link>: {what}
+          </li>
+        ))}
+        {Object.entries(DEMO_RUNS).map(([runId, what]) => (
+          <li key={runId}>
+            <Link href={demoAddress(runId)}>{runId}</Link>: {what}
+          </li>
+        ))}
+        {Object.entries(STARTS).map(([start, what]) => (
+          <li key={start}>
+            <Link href={`/?start=${start}`}>The button, {start}</Link>: {what}
           </li>
         ))}
       </ul>

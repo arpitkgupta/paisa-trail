@@ -85,6 +85,23 @@ button:hover {
   background: #e8f1ef;
 }
 
+.main-action {
+  display: inline-block;
+  min-height: 3rem;
+  padding: 0.625rem 1.5rem;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: var(--surface);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.main-action:hover {
+  background: #0a443f;
+}
+
 /* The frame around every page */
 
 .simulated-strip {
@@ -693,4 +710,112 @@ button[aria-disabled='true'] {
   border-color: var(--line);
   color: var(--muted);
   cursor: progress;
+}
+
+button.main-action[aria-disabled='true'] {
+  background: var(--page);
+}
+
+/* The demo: starting a run, and watching it */
+
+.start-run {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.waiting {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.start-failed {
+  max-width: 44rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--danger);
+  background: var(--surface);
+}
+
+/* It must stay on the page to be read aloud later, but an empty line would leave a gap. */
+.demo-progress:empty {
+  position: absolute;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0.125rem 0.75rem;
+}
+
+.step-number {
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  color: var(--muted);
+  font-weight: 700;
+  line-height: calc(2rem - 4px);
+  text-align: center;
+}
+
+.step-name,
+.step-state {
+  align-self: center;
+}
+
+.step-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.step-detail {
+  grid-column: 2 / -1;
+}
+
+.step-done .step-number {
+  border-color: var(--good);
+  background: var(--good);
+  color: var(--surface);
+}
+
+.step-done .step-state {
+  color: var(--good);
+}
+
+.step-now .step-number {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.step-now .step-state {
+  color: var(--brand);
+}
+
+.step-stopped .step-number,
+.step-stopped .step-state {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.next-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.example-link {
+  display: inline-block;
+  padding-block: 0.375rem;
+  font-weight: 600;
+}
+
+.run-notes {
+  display: grid;
+  gap: 0.5rem;
 }

@@ -1,5 +1,6 @@
 // Stands in for the API while working on the page. Development only: see src/api/client.js.
 import { PAYMENT_STATUSES, PROBLEMS } from '../lib/words.js';
+import { exampleDemoRun, exampleDemoSummary, exampleStart } from './demo.js';
 import { examplePage } from './payments.js';
 import { exampleProblems } from './problems.js';
 import { exampleStories } from './stories.js';
@@ -12,14 +13,23 @@ const FAILURES = {
 const NEVER_ANSWERS = 'run_loading';
 const NO_NETWORK = 'run_offline';
 
-export async function exampleResponse(path, signal) {
+export async function exampleResponse(path, { signal, method }) {
   const url = new URL(path, 'http://example.invalid');
+  if (url.pathname === '/api/health' || method === 'POST') {
+    await wait(300, signal);
+    return exampleStart(method);
+  }
+  if (url.pathname.startsWith('/api/demo/runs/')) {
+    await wait(150, signal);
+    const run = exampleDemoRun(url.pathname.split('/').at(-1));
+    return run ? Response.json(run) : failure(...NOT_FOUND);
+  }
   const [, , , runId, view, paymentId] = url.pathname.split('/');
 
   await wait(runId === NEVER_ANSWERS ? 1e9 : 150, signal);
   if (runId === NO_NETWORK) throw new TypeError('No network');
 
-  const summary = exampleSummaries[runId]?.();
+  const summary = exampleSummaries[runId]?.() ?? exampleDemoSummary(runId);
   if (!summary) return failure(...(FAILURES[runId] ?? NOT_FOUND));
   if (view === 'summary') return Response.json({ runId, ...summary });
 

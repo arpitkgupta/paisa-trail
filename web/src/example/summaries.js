@@ -1,5 +1,5 @@
 // Example answers in the shapes agreed in docs/api.md. The normal one is that file's own example.
-const normal = {
+export const normal = {
   label: 'seed 42',
   asOf: '2026-12-30T00:00:00.000Z',
   createdAt: '2026-12-30T17:05:00.000Z',
@@ -25,7 +25,7 @@ const normal = {
   ],
 };
 
-const notRun = {
+export const notRun = {
   ...normal,
   matching: { state: 'not_run', finishedAt: null },
   moneyAtRiskPaise: null,
@@ -33,7 +33,7 @@ const notRun = {
 };
 
 const nothing = { count: 0, amountPaise: 0 };
-const empty = {
+export const empty = {
   ...notRun,
   label: 'seed 7, nothing sent yet',
   messages: { waiting: 0, done: 0, parked: 0 },
