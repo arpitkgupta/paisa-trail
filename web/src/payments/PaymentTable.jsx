@@ -1,0 +1,53 @@
+import { Time } from '../components/Time.jsx';
+import { formatRupees } from '../lib/money.js';
+import { METHODS, ORDER_STATUSES, PAYMENT_STATUSES, REFUND_STATUSES } from '../lib/words.js';
+import { ProblemNames, Status } from './parts.jsx';
+
+export function PaymentTable({ payments, isChecked }) {
+  return (
+    <table className="payment-table">
+      <thead>
+        <tr>
+          <th scope="col">Payment and order</th>
+          <th scope="col">Started</th>
+          <th scope="col" className="amount">
+            Amount
+          </th>
+          <th scope="col">Payment company says</th>
+          <th scope="col">Shop&apos;s order says</th>
+          <th scope="col">Refund</th>
+          <th scope="col">Problems</th>
+        </tr>
+      </thead>
+      <tbody>
+        {payments.map((payment) => (
+          <tr key={payment.paymentId}>
+            <th scope="row" className="ids">
+              {payment.paymentId}
+              <span className="muted">{payment.orderId}</span>
+            </th>
+            <td>
+              <Time at={payment.startedAt} />
+            </td>
+            <td className="amount">
+              <strong>{formatRupees(payment.amountPaise)}</strong>
+              <span className="muted small">{METHODS[payment.method] ?? payment.method}</span>
+            </td>
+            <td>
+              <Status code={payment.status} names={PAYMENT_STATUSES} />
+            </td>
+            <td>
+              <Status code={payment.orderStatus} names={ORDER_STATUSES} none="No order found" />
+            </td>
+            <td>
+              <Status code={payment.refundStatus} names={REFUND_STATUSES} none="None" />
+            </td>
+            <td>
+              <ProblemNames codes={payment.problems} isChecked={isChecked} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

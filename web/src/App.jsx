@@ -5,11 +5,16 @@ import { readAddress } from './lib/address.js';
 import { useAddress } from './lib/navigation.js';
 import { HomePage } from './pages/HomePage.jsx';
 import { UnknownPage } from './pages/UnknownPage.jsx';
+import { PaymentsPage } from './payments/PaymentsPage.jsx';
 import { SummaryPage } from './summary/SummaryPage.jsx';
 
 const PAGES = {
   home: { title: 'Paisa Trail', show: () => <HomePage /> },
   summary: { title: 'Summary - Paisa Trail', show: ({ runId }) => <SummaryPage runId={runId} /> },
+  payments: {
+    title: 'Payments - Paisa Trail',
+    show: ({ runId, filters }) => <PaymentsPage runId={runId} filters={filters} />,
+  },
   unknown: { title: 'Page not found - Paisa Trail', show: () => <UnknownPage /> },
 };
 

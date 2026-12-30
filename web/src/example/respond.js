@@ -1,4 +1,6 @@
 // Stands in for the API while working on the page. Development only: see src/api/client.js.
+import { PAYMENT_STATUSES, PROBLEMS } from '../lib/words.js';
+import { examplePage } from './payments.js';
 import { exampleSummaries } from './summaries.js';
 
 const NOT_FOUND = [404, 'RUN_NOT_FOUND', "This run doesn't exist or has been removed."];
@@ -10,14 +12,25 @@ const NO_NETWORK = 'run_offline';
 
 export async function exampleResponse(path, signal) {
   const url = new URL(path, 'http://example.invalid');
-  const [, , , runId] = url.pathname.split('/');
+  const [, , , runId, view] = url.pathname.split('/');
 
   await wait(runId === NEVER_ANSWERS ? 1e9 : 150, signal);
   if (runId === NO_NETWORK) throw new TypeError('No network');
 
   const summary = exampleSummaries[runId]?.();
   if (!summary) return failure(...(FAILURES[runId] ?? NOT_FOUND));
-  return Response.json({ runId, ...summary });
+  if (view === 'summary') return Response.json({ runId, ...summary });
+
+  const query = Object.fromEntries(url.searchParams);
+  const wrong = wrongFilter(query);
+  if (wrong) return failure(400, 'INVALID_QUERY', `"${wrong}" has a value we don't know.`);
+  return Response.json(examplePage(runId, summary, query));
+}
+
+function wrongFilter({ status, problem }) {
+  if (status && !Object.hasOwn(PAYMENT_STATUSES, status)) return 'status';
+  if (problem && !Object.hasOwn(PROBLEMS, problem)) return 'problem';
+  return null;
 }
 
 function failure(status, code, message) {

@@ -1,4 +1,4 @@
-import { summaryAddress } from '../lib/address.js';
+import { summaryAddress, writeQuery } from '../lib/address.js';
 import { ApiError, readAnswer, UNREACHABLE } from './answer.js';
 
 // Made-up answers for working on the page without the API: VITE_EXAMPLE_DATA=yes. The build sets DEV to false,
@@ -7,6 +7,11 @@ export const usesExamples = import.meta.env.DEV && import.meta.env.VITE_EXAMPLE_
 
 export function getSummary(runId, signal) {
   return get(`/api${summaryAddress(runId)}/summary`, signal);
+}
+
+// filters: status, problem, q and the cursor of the page to load.
+export function getPayments(runId, filters, signal) {
+  return get(`/api${summaryAddress(runId)}/payments${writeQuery(filters)}`, signal);
 }
 
 // Every request the page makes goes through here.

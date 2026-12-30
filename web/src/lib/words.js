@@ -30,3 +30,9 @@ export const PROBLEMS = {
 export const PAYMENT_STATUSES = { paid: 'Paid', failed: 'Failed', created: 'Started, no result yet' };
 
 export const problemName = (code) => PROBLEMS[code]?.name ?? code;
+
+export const ORDER_STATUSES = { paid: 'Paid', failed: 'Failed', pending: 'Pending' };
+
+export const REFUND_STATUSES = { processed: 'Sent', failed: 'Failed', created: 'Requested' };
+
+export const METHODS = { upi: 'UPI', card: 'Card', netbanking: 'Net banking' };
