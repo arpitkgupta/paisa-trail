@@ -30,7 +30,9 @@ export async function runDemo({ url, secret, runId, data: dataOptions, sending, 
 
 function addUp(result) {
   const total = (name) => Object.values(result).reduce((sum, counts) => sum + counts[name], 0);
-  return { found: total('found'), missed: total('missed'), falseAlarms: total('falseAlarms') };
+  // The page has no word for "found, but with the wrong amount". So it's the right one missed and a wrong one reported.
+  const wrong = total('wrongDetails');
+  return { found: total('found') - wrong, missed: total('missed') + wrong, falseAlarms: total('falseAlarms') + wrong };
 }
 
 // The server and this program share a channel that closes when the server is gone, also when it was killed.

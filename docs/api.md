@@ -493,6 +493,7 @@ score, after the check is done. The matching never reads it.
 
 A visitor is a keyed hash of the internet address. The address itself is never saved or logged. People behind one address
 share a limit. The limits are checked and the run is added in one step, so pressing the button many times at once can't get past them.
+Behind a host's proxy, `VISITOR_ADDRESS_HEADER` names the header that holds the visitor's address. Without it no header is believed.
 A run still `running` when the server starts, or after 3 minutes, is marked `failed`.
 
 ### `GET /api/demo/runs/:runId`
@@ -512,7 +513,7 @@ A run still `running` when the server starts, or after 3 minutes, is marked `fai
 ```
 
 `planted` is `null` until the simulator has made its data. `score` and `finishedAt` are `null` until the state isn't `running`; a
-`failed` run has no score.
+`failed` run has no score. A problem reported with a wrong amount or id counts as one missed and one false alarm.
 
 ## Addresses on the page
 

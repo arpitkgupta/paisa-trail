@@ -10,7 +10,7 @@ export function webPage(folder) {
   router.get(/.*/, (req, res, next) => {
     if (/^\/(api|feeds|webhooks|assets)(\/|$)/.test(req.path)) return next();
     // The page works out what to show from the address, so a copied link or a reload gets the same file as the start page.
-    const isKnown = req.path === '/' || /^\/runs\/[^/]+(\/payments)?\/?$/.test(req.path);
+    const isKnown = req.path === '/' || /^\/(demo\/[^/]+|runs\/[^/]+(\/payments(\/[^/]+)?|\/unmatched)?)\/?$/.test(req.path);
     res.status(isKnown ? 200 : 404).set('Cache-Control', 'no-cache');
     res.sendFile('index.html', { root: folder, cacheControl: false });
   });

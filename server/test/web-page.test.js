@@ -28,6 +28,11 @@ test('every address of the page gets the page, so links can be copied and reload
     ['/', 200],
     ['/runs/run_abc123', 200],
     ['/runs/run_abc123/payments?status=paid', 200],
+    ['/runs/run_abc123/payments/pay_abc123', 200],
+    ['/runs/run_abc123/unmatched', 200],
+    ['/demo/run_abc123', 200],
+    ['/demo', 404],
+    ['/runs/run_abc123/other', 404],
     ['/nothing-here', 404],
   ]) {
     const response = await fetch(address + place);

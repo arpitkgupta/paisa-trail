@@ -13,12 +13,13 @@ const RUN_ID = 'run_MadeByTheServer1';
 const AS_OF = '2026-06-15T10:30:00.000Z';
 const { answers } = generate({ seed: 7, payments: 200, asOf: AS_OF });
 
-// Answers like a server whose check found everything except the last problem.
+// Answers like a server whose check missed the last problem and got the first one's amount wrong.
 const answerReads = ({ path: address }) => {
   if (address.includes('/summary')) return { status: 200, body: { asOf: AS_OF, matching: { state: 'done' } } };
   if (!address.includes('/problems')) return null;
-  const problems = answers.problems.slice(0, -1).map(({ lineIds, ...problem }) => ({
+  const problems = answers.problems.slice(0, -1).map(({ lineIds, ...problem }, i) => ({
     ...problem,
+    amountPaise: problem.amountPaise + (i === 0 ? 1 : 0),
     lines: lineIds.map((lineId) => ({ lineId })),
   }));
   return { status: 200, body: { problems, nextCursor: null } };
@@ -44,7 +45,7 @@ test('demo fills the given run and prints only what was planted and the score', 
   const planted = answers.problems.length;
   assert.deepEqual(output.trim().split('\n').map((line) => JSON.parse(line)), [
     { planted },
-    { score: { found: planted - 1, missed: 1, falseAlarms: 0 } },
+    { score: { found: planted - 2, missed: 2, falseAlarms: 1 } },
   ]);
   assert.equal(receiver.sentTo('/feeds/runs').length, 0, 'it starts no run of its own');
   const posted = receiver.requests.filter((request) => request.bytes.length > 0);
