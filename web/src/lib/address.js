@@ -15,6 +15,7 @@ export function readAddress(pathname, search = '') {
   if (parts.length === 3 && view === 'payments') {
     return { page: 'payments', runId, filters: readFilters(search) };
   }
+  if (parts.length === 3 && view === 'unmatched') return { page: 'unmatched', runId };
   if (parts.length === 4 && view === 'payments') return { page: 'payment', runId, paymentId };
   return { page: 'unknown' };
 }
@@ -43,4 +44,8 @@ export function paymentsAddress(runId, { status, problem, q } = {}) {
 
 export function paymentAddress(runId, paymentId) {
   return `${paymentsAddress(runId)}/${encodeURIComponent(paymentId)}`;
+}
+
+export function unmatchedAddress(runId) {
+  return `${summaryAddress(runId)}/unmatched`;
 }

@@ -1,6 +1,7 @@
 // Stands in for the API while working on the page. Development only: see src/api/client.js.
 import { PAYMENT_STATUSES, PROBLEMS } from '../lib/words.js';
 import { examplePage } from './payments.js';
+import { exampleProblems } from './problems.js';
 import { exampleStories } from './stories.js';
 import { exampleSummaries } from './summaries.js';
 
@@ -25,12 +26,13 @@ export async function exampleResponse(path, signal) {
   const stories = exampleStories(runId, summary);
   if (view === 'payments' && paymentId) {
     const story = stories.find(({ payment }) => payment.paymentId === paymentId);
-    return story ? Response.json(story) : failure(404, 'PAYMENT_NOT_FOUND', "This run has no payment with this id.");
+    return story ? Response.json(story) : failure(404, 'PAYMENT_NOT_FOUND', 'This run has no payment with this id.');
   }
 
   const query = Object.fromEntries(url.searchParams);
-  const wrong = wrongFilter(query);
+  const wrong = wrongFilter({ ...query, problem: query.problem ?? query.code });
   if (wrong) return failure(400, 'INVALID_QUERY', `"${wrong}" has a value we don't know.`);
+  if (view === 'problems') return Response.json(exampleProblems(stories, summary, query));
   return Response.json(examplePage(stories, query));
 }
 

@@ -1,5 +1,6 @@
 import { Link } from '../components/Link.jsx';
-import { paymentAddress } from '../lib/address.js';
+import { PaymentLinks } from '../components/PaymentLinks.jsx';
+import { unmatchedAddress } from '../lib/address.js';
 import { problemName } from '../lib/words.js';
 import { readVerdicts } from './verdict.js';
 
@@ -26,17 +27,18 @@ function SharedBankLine({ story }) {
   const unmatched = problems.filter(({ code }) => code === 'UNMATCHED');
   const others = new Set(unmatched.flatMap(({ paymentIds }) => paymentIds));
   others.delete(payment.paymentId);
-  if (others.size === 0) return null;
+  if (unmatched.length === 0) return null;
   return (
     <div className="small">
-      <p>The same bank line could also belong to:</p>
-      <ul className="id-links">
-        {[...others].map((paymentId) => (
-          <li key={paymentId}>
-            <Link href={paymentAddress(runId, paymentId)}>{paymentId}</Link>
-          </li>
-        ))}
-      </ul>
+      {others.size > 0 && (
+        <>
+          <p>The same bank line could also belong to:</p>
+          <PaymentLinks runId={runId} paymentIds={[...others]} />
+        </>
+      )}
+      <p>
+        <Link href={unmatchedAddress(runId)}>See every bank line with no payment</Link>
+      </p>
     </div>
   );
 }

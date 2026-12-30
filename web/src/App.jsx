@@ -8,6 +8,7 @@ import { UnknownPage } from './pages/UnknownPage.jsx';
 import { StoryPage } from './payment/StoryPage.jsx';
 import { PaymentsPage } from './payments/PaymentsPage.jsx';
 import { SummaryPage } from './summary/SummaryPage.jsx';
+import { UnmatchedPage } from './unmatched/UnmatchedPage.jsx';
 
 const PAGES = {
   home: { title: 'Paisa Trail', show: () => <HomePage /> },
@@ -19,6 +20,10 @@ const PAGES = {
   payment: {
     title: 'One payment - Paisa Trail',
     show: ({ runId, paymentId }) => <StoryPage runId={runId} paymentId={paymentId} />,
+  },
+  unmatched: {
+    title: 'Bank lines with no payment - Paisa Trail',
+    show: ({ runId }) => <UnmatchedPage runId={runId} />,
   },
   unknown: { title: 'Page not found - Paisa Trail', show: () => <UnknownPage /> },
 };

@@ -41,6 +41,7 @@ function Refund({ refund, timing }) {
 const TIMINGS = {
   arrived: ['good', 'Arrived on time'],
   arrived_late: ['open', 'Arrived late'],
+  arrived_in_part: ['bad', 'Only part of it arrived'],
   on_time: ['open', 'Not back yet, still on time'],
   late: ['bad', 'Late'],
   failed: ['bad', 'Failed'],
@@ -56,7 +57,7 @@ function Timing({ refund, timing }) {
       <p>
         {refund.arrivedAt && (
           <>
-            Reached the customer&apos;s account <Time at={refund.arrivedAt} />.{' '}
+            {timing === 'arrived_in_part' ? 'The first part reached' : 'Reached'} the customer&apos;s account <Time at={refund.arrivedAt} />.{' '}
           </>
         )}
         {timing !== 'replaced' && (

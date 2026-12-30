@@ -1,5 +1,5 @@
 import { Link } from '../components/Link.jsx';
-import { paymentsAddress } from '../lib/address.js';
+import { paymentsAddress, unmatchedAddress } from '../lib/address.js';
 import { PROBLEMS, problemName } from '../lib/words.js';
 import { Figures } from './Figures.jsx';
 
@@ -12,7 +12,7 @@ export function Problems({ runId, matching, problems }) {
         {problems.map(({ code, count, amountPaise }) => (
           <li key={code} className={count === 0 ? 'row row-zero' : 'row'}>
             <div className="row-name">
-              <Link href={paymentsAddress(runId, { problem: code })}>{problemName(code)}</Link>
+              <Link href={problemAddress(runId, code)}>{problemName(code)}</Link>
               <p className="small">{PROBLEMS[code]?.meaning}</p>
               <p className="code">{code}</p>
             </div>
@@ -26,6 +26,11 @@ export function Problems({ runId, matching, problems }) {
       </p>
     </section>
   );
+}
+
+// An unmatched bank line may fit no payment at all, so the payment list can't show them all.
+function problemAddress(runId, code) {
+  return code === 'UNMATCHED' ? unmatchedAddress(runId) : paymentsAddress(runId, { problem: code });
 }
 
 // No numbers here, not even zeros: nothing has been checked.

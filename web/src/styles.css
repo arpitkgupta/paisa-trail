@@ -485,6 +485,17 @@ summary {
   margin-left: auto;
 }
 
+/* Bank lines with no payment */
+
+.intro {
+  max-width: 44rem;
+}
+
+.bank-lines {
+  display: grid;
+  gap: 0.75rem;
+}
+
 /* The payment list */
 
 .filters {

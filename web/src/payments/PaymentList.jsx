@@ -1,15 +1,16 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Link } from '../components/Link.jsx';
+import { ListEnd } from '../components/ListEnd.jsx';
 import { RunFailed } from '../components/RunFailed.jsx';
 import { Empty, Loading } from '../components/States.jsx';
 import { paymentsAddress } from '../lib/address.js';
-import { formatCount } from '../lib/money.js';
 import { PaymentCards } from './PaymentCards.jsx';
 import { PaymentTable } from './PaymentTable.jsx';
 import { usePaymentPages } from './usePaymentPages.js';
 
 export function PaymentList({ runId, filters, matchingState }) {
-  const { payments, nextCursor, error, isLoading, loadMore, tryAgain } = usePaymentPages(runId, filters);
+  const pages = usePaymentPages(runId, filters);
+  const { items: payments, error, isLoading, tryAgain } = pages;
   const isWide = useIsWide();
 
   if (payments.length === 0) {
@@ -22,13 +23,7 @@ export function PaymentList({ runId, filters, matchingState }) {
   return (
     <section className="payments" aria-label="Payments">
       <View runId={runId} payments={payments} matchingState={matchingState} />
-      <ListEnd
-        count={payments.length}
-        hasMore={nextCursor !== null}
-        error={error}
-        isLoading={isLoading}
-        onPress={error ? tryAgain : loadMore}
-      />
+      <ListEnd pages={pages} one="payment" many="payments" />
     </section>
   );
 }
@@ -44,40 +39,6 @@ function NothingFound({ runId, filters, matchingState }) {
       {q && <p>The search needs the whole id. Capital and small letters are different.</p>}
       <Link href={paymentsAddress(runId)}>Show all payments</Link>
     </Empty>
-  );
-}
-
-// One button for "load more" and "try again", so the keyboard's place on the page isn't lost between them.
-function ListEnd({ count, hasMore, error, isLoading, onPress }) {
-  const countRef = useRef(null);
-  const hadMore = useRef(hasMore);
-  useEffect(() => {
-    // The button goes away with the last page. If it had the focus, move that to the count.
-    if (hadMore.current && !hasMore && document.activeElement === document.body) {
-      countRef.current.focus({ preventScroll: true });
-    }
-    hadMore.current = hasMore;
-  }, [hasMore]);
-
-  const buttonText = error ? 'Try again' : 'Load more';
-  return (
-    <div className="list-end">
-      <p ref={countRef} tabIndex={-1} role="status">
-        {hasMore
-          ? `Showing the first ${formatCount(count)} payments`
-          : `That's all: ${formatCount(count)} ${count === 1 ? 'payment' : 'payments'}`}
-      </p>
-      {error && !isLoading && (
-        <p className="list-error" role="alert">
-          The next payments didn&apos;t load. {error.message}
-        </p>
-      )}
-      {hasMore && (
-        <button type="button" aria-disabled={isLoading} onClick={() => !isLoading && onPress()}>
-          {isLoading ? 'Loading…' : buttonText}
-        </button>
-      )}
-    </div>
   );
 }
 

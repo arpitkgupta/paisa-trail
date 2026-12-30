@@ -1,7 +1,8 @@
+import { Link } from '../components/Link.jsx';
 import { PageHeading } from '../components/PageHeading.jsx';
 import { RunNav } from '../components/RunNav.jsx';
 import { Loading } from '../components/States.jsx';
-import { paymentsAddress } from '../lib/address.js';
+import { paymentsAddress, unmatchedAddress } from '../lib/address.js';
 import { formatCount } from '../lib/money.js';
 import { useSummary } from '../summary/useSummary.js';
 import { Filters } from './Filters.jsx';
@@ -25,6 +26,12 @@ export function PaymentsPage({ runId, filters }) {
       {matchingState === 'waiting' && (
         <p className="notice">
           Checking these payments for problems now. The list loads again by itself when that&apos;s done.
+        </p>
+      )}
+      {filters.problem === 'UNMATCHED' && (
+        <p className="notice">
+          These are payments that a bank line might belong to. Some lines fit no payment at all.{' '}
+          <Link href={unmatchedAddress(runId)}>See every bank line with no payment</Link>
         </p>
       )}
       {waiting > 0 && (

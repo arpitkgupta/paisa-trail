@@ -18,6 +18,11 @@ export function getStory(runId, paymentId, signal) {
   return get(`/api${paymentAddress(runId, paymentId)}`, signal);
 }
 
+// filters: code, and the cursor of the page to load.
+export function getProblems(runId, filters, signal) {
+  return get(`/api${summaryAddress(runId)}/problems${writeQuery(filters)}`, signal);
+}
+
 // Every request the page makes goes through here.
 async function get(path, signal) {
   let response;

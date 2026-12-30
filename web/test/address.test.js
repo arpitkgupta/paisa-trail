@@ -15,6 +15,7 @@ test('each address opens its page, with or without a slash at the end', () => {
   assert.deepEqual(open(`/runs/${runId}`), { page: 'summary', runId });
   assert.deepEqual(open(`/runs/${runId}/`), { page: 'summary', runId });
   assert.deepEqual(open(`/runs/${runId}/payments`), { page: 'payments', runId, filters: noFilters });
+  assert.deepEqual(open(`/runs/${runId}/unmatched`), { page: 'unmatched', runId });
   assert.deepEqual(open(`/runs/${runId}/payments/pay_9sXb3Rk1`), { page: 'payment', runId, paymentId: 'pay_9sXb3Rk1' });
 });
 
