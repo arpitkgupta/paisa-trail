@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "start": "npm start --workspace server",
     "build": "npm run build --workspace web",
     "test": "node --test \"server/test/**/*.test.js\" \"sim/test/**/*.test.js\"",
     "lint": "eslint ."
