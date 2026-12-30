@@ -36,4 +36,4 @@ npm run dev
 
 `npm run migrate` creates or updates the tables. Run it again after pulling new code.
 
-The dashboard is at http://localhost:5173 and the API at http://localhost:3000.
+The dashboard is at http://localhost:5280 and the API at http://localhost:3000.
