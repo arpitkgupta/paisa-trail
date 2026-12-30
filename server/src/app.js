@@ -1,13 +1,20 @@
 import express from 'express';
 import { healthRoute } from './health.js';
-import { ApiError, describeForLog, invalidJson, isDatabaseDown } from './intake/errors.js';
+import { ApiError, describeForLog, invalidJson, isDatabaseDown, runNotFound } from './intake/errors.js';
 import { intakeRoutes } from './intake/routes.js';
+import { readRoutes } from './read/routes.js';
 
 export function createApp({ pool, webhookSecret }) {
   const app = express();
   app.disable('x-powered-by');
 
+  // The answers change while messages arrive, so a browser must not keep one.
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.get('/api/health', healthRoute(pool));
+  app.use(readRoutes(pool));
   app.use(intakeRoutes({ pool, webhookSecret }));
 
   app.use(() => {
@@ -28,6 +35,8 @@ function sendError(error, req, res, next) {
 
 function toApiError(error) {
   if (error instanceof ApiError) return error;
+  // A broken %-code in the address, like %E0%A4%A. The only addresses with a changing part are a run's.
+  if (error instanceof URIError) return runNotFound();
   // The next three come from Express while it reads the body.
   if (error.type === 'entity.too.large') return new ApiError(413, 'BODY_TOO_LARGE', 'The body is over the size limit.');
   if (error.type === 'encoding.unsupported') return invalidJson('The body must be plain JSON, not compressed.');

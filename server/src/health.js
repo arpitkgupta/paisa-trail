@@ -1,6 +1,5 @@
 export function healthRoute(pool) {
   return async (req, res) => {
-    res.set('Cache-Control', 'no-store');
     try {
       await pool.query('SELECT 1');
       res.json({ status: 'ok', database: 'up' });
