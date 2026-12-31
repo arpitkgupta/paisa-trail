@@ -478,7 +478,7 @@ calendar dates and is about failed payments. It doesn't cover refunds for paymen
 
 Anyone can press the button, so these two need no signature, and the limits below protect the database.
 
-### `POST /api/demo/runs`: break 1,000 payments
+### `POST /api/demo/runs`: make 1,000 payments, some of them broken
 
 Limit 1 KB. The body is `{}`, sent as `application/json`. There is nothing to choose.
 
@@ -525,11 +525,11 @@ A run still `running` when the server starts, or after 3 minutes, is marked `fai
 | Address | Shows |
 |---|---|
 | `/` | what this is, and the button |
-| `/demo/:runId` | the demo run live: planted, received, checked, found |
+| `/demo/:runId` | the demo run live, then what was found |
 | `/runs/:runId` | the summary |
 | `/runs/:runId/payments?status=&problem=&q=` | the payment list; the filters are the same words as above |
-| `/runs/:runId/payments/:paymentId` | one payment's story |
-| `/runs/:runId/unmatched` | bank lines nobody could place |
+| `/runs/:runId/payments/:paymentId` | one payment's story; one with a problem also leads to a case of the next kind |
+| `/runs/:runId/unmatched` | bank lines nobody could place; the page calls them bank entries |
 
 ## Tables
 

@@ -13,7 +13,7 @@ what went wrong, and follows each refund until it reaches the bank.
 **[Try it](https://web-production-c22ceb7b.up.railway.app)**: press the button, and a new set of 1,000 simulated payments is made, some
 of them broken on purpose. In about half a minute you see what the site found, checked against what was really broken.
 
-![The result of one run: 1,000 payments as dots, with the ones that have a problem marked](docs/images/result.png)
+![The result of one run: the money that doesn't add up, and a red mark for each of the 65 problems, in six kinds](docs/images/result.png)
 
 | Built with | Used for |
 |---|---|
@@ -34,13 +34,13 @@ them gets lost, the three stop agreeing, and someone has to work out by hand whe
 ## What it does
 
 - It compares the three records and picks out the payments that don't agree.
-- It shows one payment's story in order, with the step that went wrong.
+- It draws how far the money got, and shows the payment's story in order with the step that went wrong.
 - It says which refunds are on time and which are late.
-- When a bank line could belong to two payments, it says so and leaves the choice to a person.
+- When an entry on the bank's statement could belong to two payments, it says so and leaves the choice to a person.
 
 All payments are simulated. No real money or bank data is used.
 
-![One payment's story: the bank took the money, but the shop's order says the payment failed](docs/images/story.png)
+![One payment's story: the money left the account and stopped after the bank, and the shop's order failed](docs/images/story.png)
 
 ## Does it work?
 
