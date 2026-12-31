@@ -1,7 +1,8 @@
 name: Checks
 
-# Started by hand for now. Runs on every push once the project is finished.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +38,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - run: npm run test:python
       - run: npm run build
