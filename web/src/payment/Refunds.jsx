@@ -37,8 +37,8 @@ function Refund({ refund, timing }) {
 }
 
 const TIMINGS = {
-  arrived: ['came-back', 'Arrived on time'],
-  arrived_late: ['came-back', 'Arrived late'],
+  arrived: ['', 'Arrived on time'],
+  arrived_late: ['', 'Arrived late'],
   arrived_in_part: ['missing', 'Only part of it arrived'],
   on_time: ['', 'Not back yet, still on time'],
   late: ['missing', 'Late'],

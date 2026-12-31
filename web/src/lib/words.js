@@ -3,11 +3,11 @@
 export const PROBLEMS = {
   DEBITED_NOT_CONFIRMED: {
     name: 'Money taken, order not confirmed',
-    meaning: 'The bank took the money, but the order says failed or pending.',
+    meaning: 'The bank took the money. The order never went through.',
   },
   CONFIRMED_NOT_SETTLED: {
     name: 'Marked as paid, missing at the bank',
-    meaning: 'The payment company says paid, but the bank never shows it.',
+    meaning: 'The payment company says paid. The bank never shows it.',
   },
   DOUBLE_DEBIT: {
     name: 'Charged twice',
@@ -15,15 +15,15 @@ export const PROBLEMS = {
   },
   AMOUNT_MISMATCH: {
     name: "Amounts don't match",
-    meaning: 'The records show different amounts for the same payment.',
+    meaning: 'The records show different amounts for one payment.',
   },
   REFUND_LATE: {
     name: 'Refund is late',
-    meaning: "A refund is past its due date and hasn't reached the bank.",
+    meaning: "The money was due back, and it hasn't arrived.",
   },
   UNMATCHED: {
-    name: 'Bank line with no payment',
-    meaning: "A line on the bank's statement that we can't tie to a payment. A person needs to look.",
+    name: 'Bank entry with no payment',
+    meaning: "The bank shows money that doesn't clearly belong to any payment.",
   },
 };
 
@@ -54,11 +54,11 @@ export const EVENTS = {
   'bank.credit': "Money came back to the customer's account",
 };
 
-// What should have happened and didn't.
+// What should have happened and didn't. The page puts "Never happened" where the time would be.
 export const MISSING_EVENTS = {
-  'order.paid': 'The shop never marked the order as paid',
-  'bank.debit': "The money never left the customer's account",
-  'bank.credit': 'The money never came back',
+  'order.paid': 'The shop marks the order as paid',
+  'bank.debit': "The money leaves the customer's account",
+  'bank.credit': "The refund reaches the customer's account",
 };
 
 export const ACCOUNTS = {

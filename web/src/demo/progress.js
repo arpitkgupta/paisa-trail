@@ -1,43 +1,31 @@
 import { formatCount } from '../lib/money.js';
 
-// Turns the two answers about a run into the four steps the page shows. `state` is done, now or later, and in a failed run also
-// stopped or never.
+// Turns the two answers about a run into the three steps the page shows. `state` is done, now or later, and in a failed
+// run also stopped or never.
 export function readSteps(run, summary) {
-  const { waiting, done, parked } = summary.messages;
+  const { waiting } = summary.messages;
   const { state: matching } = summary.matching;
-  const received = waiting + done + parked;
+  const { count } = summary.payments;
   // The check is asked for after the last record is sent, and it waits for the last message to be handled.
-  const isReceived = matching === 'done' || (matching === 'waiting' && waiting === 0);
+  const hasAllArrived = matching === 'done' || (matching === 'waiting' && waiting === 0);
 
   const steps = [
     {
-      name: 'Broken on purpose',
-      doing: 'making the payments and breaking some of them',
-      detail: run.planted === null
-        ? 'Making 1,000 simulated payments, with problems hidden among them.'
-        : `${formatCount(run.planted)} problems hidden among 1,000 simulated payments.`,
-      isDone: run.planted !== null,
+      name: count < 1000 ? `${formatCount(count)} of 1,000 payments have arrived` : 'All 1,000 payments have arrived',
+      doing: 'the payments are arriving',
+      detail: arrivingDetail(run, count, hasAllArrived),
+      isDone: hasAllArrived,
     },
     {
-      name: 'Messages received',
-      doing: 'receiving the payment messages',
-      detail: received === 0
-        ? 'Messages from the payment company, saying what happened to each payment.'
-        : `${formatCount(received)} messages from the payment company, ${received === done ? 'all' : formatCount(done)} handled.`,
-      isDone: isReceived,
-    },
-    {
-      name: 'Records compared',
-      doing: 'comparing the records',
-      detail: "The shop's orders, the payment company's messages and the bank's statement, side by side.",
+      name: 'Compare the three records',
+      doing: 'comparing the three records of each payment',
+      detail: 'For each payment: do the bank, the payment company and the shop say the same thing?',
       isDone: matching === 'done',
     },
     {
-      name: 'Problems found',
-      doing: 'checking the result against what was hidden',
-      detail: matching === 'done'
-        ? `${formatCount(countProblems(summary))} places where the records disagree or money is late.`
-        : 'Where the records disagree, or money is late.',
+      name: 'Keep the ones that disagree',
+      doing: 'keeping the payments that disagree',
+      detail: 'Those are the problems. The rest disappear.',
       isDone: run.state === 'done',
     },
   ];
@@ -50,7 +38,11 @@ export function readSteps(run, summary) {
   });
 }
 
-const countProblems = ({ problems }) => problems.reduce((sum, { count }) => sum + count, 0);
+function arrivingDetail(run, count, hasAllArrived) {
+  if (run.planted === null) return 'Making the payments and hiding problems in them.';
+  if (count < 1000 || hasAllArrived || run.state === 'failed') return 'Each coin is one payment.';
+  return 'The payment company is still sending its last updates. This takes a few seconds.';
+}
 
 // One short sentence for each step. A screen reader reads it when it changes, so it has no numbers that keep moving.
 export function describeProgress(run, steps) {

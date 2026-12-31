@@ -1,8 +1,8 @@
 import { Link } from './Link.jsx';
 
-export function Layout({ isDark = false, children }) {
+export function Layout({ children }) {
   return (
-    <div className={isDark ? 'site site-dark' : 'site'}>
+    <div className="site">
       <a className="skip-link" href="#main">
         Skip to the content
       </a>

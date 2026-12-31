@@ -1,30 +1,19 @@
 import { refundTiming } from './refund-timing.js';
 
-// The three records, each a lane in the picture.
-export const LANES = ['shop', 'payment_company', 'bank'];
-
-// Turns a payment's events into the steps of the trail. The line goes from one record to the next, and it can't go
-// through a step that isn't there: `isJoined` is false after a gap, and `isBroken` marks where the line ends at one.
-export function readTrail(story) {
+// What happened to a payment, oldest first. A refund that's still on time isn't missing: it's the next thing to happen,
+// so it comes last. `others` are payments for the same order, told together with this one when it was charged twice.
+export function readTrail(story, others = []) {
+  const events = [story, ...others].flatMap((one) => one.events);
   const onTheirWay = story.refunds.filter((refund) => refundTiming(refund, story) === 'on_time');
-  const steps = [...story.events, ...onTheirWay.map(expectedRefund)];
-  return steps.map((step, index) => {
-    const before = steps[index - 1];
-    const after = steps[index + 1];
-    return {
-      ...step,
-      lane: LANES.indexOf(step.source),
-      laneBefore: before ? LANES.indexOf(before.source) : null,
-      isJoined: Boolean(before) && isRecorded(before) && isRecorded(step),
-      goesOn: Boolean(after) && isRecorded(after) && isRecorded(step),
-      isBroken: isRecorded(step) && Boolean(after?.missing),
-    };
-  });
+  return [...withoutRepeats(events), ...onTheirWay.map(expectedRefund)];
 }
 
-const isRecorded = ({ missing, isExpected }) => !missing && !isExpected;
+// Both payments of an order have the order's own events.
+function withoutRepeats(events) {
+  const once = new Map(events.map((event, index) => [event.source === 'shop' ? `${event.type} ${event.at} ${event.missing}` : index, event]));
+  return [...once.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
 
-// A refund that's still on time isn't missing. It's the next thing to happen.
 function expectedRefund({ refundId, amountPaise, dueAt }) {
   return {
     at: dueAt,

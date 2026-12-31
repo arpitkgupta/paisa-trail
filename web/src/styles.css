@@ -1,4 +1,4 @@
-/* Ink on ledger paper. The start and live pages are ink; the pages with results are paper. */
+/* Ink on white. Yellow is the money, red is where something is wrong, and nothing else has a colour. */
 
 /* The font comes in parts, and a browser loads only the ones a page needs. The rupee sign is in the second. */
 @font-face {
@@ -20,51 +20,26 @@
 }
 
 :root {
-  --back: #edf3ea;
-  --ink: #1b2260;
-  --muted: #4c5485;
-  --rule: #b7c6bd;
-  --missing: #b52a12;
-  --back-home: #17653a; /* only for money that came back */
-  --field: #ffffff;
-
-  --action: #f6b21a;
-  --on-action: #1b2260;
-  --action-edge: #1b2260; /* marigold alone is too pale to see on paper */
+  --back: #ffffff;
+  --ink: #17181c;
+  --muted: #575b66;
+  --rule: #dadce2;
+  --hover: #f3f4f7;
+  --money: #ffc91f; /* only for the money */
+  --missing: #cf230f; /* only for where something is wrong */
 
   --text: 'Anek Latin', 'Segoe UI', system-ui, sans-serif;
   --code: ui-monospace, Consolas, 'Roboto Mono', monospace;
   --small: 0.875rem;
   --margin: 1.25rem;
-  --headline: 3.5rem;
-  --amount: 2.75rem;
   --section: 1.5rem;
 
   color-scheme: light;
 }
 
-.site-dark {
-  --back: #1b2260;
-  --ink: #ffffff;
-  --muted: #c9d0f5;
-  --rule: #4a5496;
-  --missing: #ff7a59;
-  --action-edge: #f6b21a;
-  --dot: #8c97d9;
-}
-
-@media (min-width: 48rem) {
-  :root {
-    --margin: 2.5rem;
-  }
-}
-
-@media (min-width: 64rem) {
+@media (min-width: 60rem) {
   :root {
     --margin: 4rem;
-    --headline: 6.5rem;
-    --amount: 5.5rem;
-    --section: 2rem;
   }
 }
 
@@ -72,26 +47,26 @@
   box-sizing: border-box;
 }
 
-/* So the space past the end of a page has its colour too. */
-html:has(.site-dark) {
-  background: #1b2260;
+html {
+  scrollbar-gutter: stable;
 }
 
 body {
   margin: 0;
-  background: #edf3ea;
+  background: var(--back);
   font: 1.0625rem/1.45 var(--text);
   overflow-wrap: anywhere;
 }
 
 .site {
   min-height: 100vh;
-  background: var(--back);
+  overflow-x: clip;
   color: var(--ink);
 }
 
 h1,
 h2,
+h3,
 p,
 ul,
 ol,
@@ -114,6 +89,21 @@ h2 {
   font-stretch: 88%;
   line-height: 1.15;
   text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.1rem, 5.1vw, 4.1rem);
+  line-height: 1.1;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 a {
@@ -150,13 +140,12 @@ button:hover {
   color: var(--back);
 }
 
-.main-action,
-.main-action:hover {
+.main-action {
   min-height: 3.5rem;
-  padding: 0.875rem 1.75rem;
-  border-color: var(--action-edge);
-  background: var(--action);
-  color: var(--on-action);
+  padding: 0.8rem 1.7rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--back);
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.3;
@@ -165,13 +154,13 @@ button:hover {
 }
 
 .main-action:hover {
-  background: #ffc744;
+  background: #3a3d47;
 }
 
 button[aria-disabled='true'],
 button[aria-disabled='true']:hover {
   border-color: var(--muted);
-  background: transparent;
+  background: var(--back);
   color: var(--muted);
   cursor: progress;
 }
@@ -184,7 +173,6 @@ button[aria-disabled='true']:hover {
   justify-content: space-between;
   gap: 0.25rem 1.5rem;
   min-height: 3rem;
-  border-bottom: 1px solid var(--rule);
 }
 
 .wordmark {
@@ -216,12 +204,12 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
-  padding-block: 1.25rem 4rem;
+  padding-block: 0.75rem 4rem;
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 60rem) {
   main {
-    padding-top: 2.5rem;
+    padding-top: 1.5rem;
   }
 }
 
@@ -244,8 +232,33 @@ main:focus {
 }
 
 .lead {
-  max-width: 34rem;
-  color: var(--muted);
+  max-width: 38rem;
+  font-size: 1.0625rem;
+}
+
+@media (min-width: 60rem) {
+  .lead {
+    font-size: 1.25rem;
+  }
+}
+
+/* For screen readers only */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* An amount in a headline. The yellow is the start of the line in the picture. */
+.money {
+  margin-left: -0.12em;
+  padding: 0 0.12em;
+  background: linear-gradient(var(--money), var(--money)) 0 58% / 100% 74% no-repeat;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .muted {
@@ -265,28 +278,7 @@ main:focus {
   color: var(--missing);
 }
 
-.came-back {
-  color: var(--back-home);
-}
-
-/* The one number a page is about. It shrinks to stay on one line: an amount broken in two is easy to misread. */
-.big-money {
-  font-size: min(var(--amount), calc((100vw - 2 * var(--margin)) / var(--characters) / 0.5));
-  font-weight: 750;
-  font-stretch: 80%;
-  line-height: 1;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.big-answer {
-  font-size: var(--amount);
-  font-weight: 750;
-  font-stretch: 80%;
-  line-height: 1;
-}
-
-/* A part of a page starts with an ink line. The rows in it are ruled, as in a passbook. */
+/* A part of a page starts with an ink line. The rows in it are ruled. */
 
 .section {
   display: grid;
@@ -294,7 +286,7 @@ main:focus {
   gap: 0.5rem;
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 2px solid var(--ink);
+  border-top: 3px solid var(--ink);
 }
 
 .section > p {

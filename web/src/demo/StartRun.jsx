@@ -56,7 +56,7 @@ export function StartRun() {
   return (
     <div className="start-run">
       <button type="button" className="main-action" aria-disabled={stage !== null} onClick={press}>
-        Break 1,000 payments
+        Find cases like this in 1,000 payments
       </button>
       {/* Always here, so a screen reader notices when the text in it changes. */}
       <div role="status">

@@ -17,7 +17,7 @@ export function PaymentsPage({ runId, filters }) {
   return (
     <>
       <RunNav runId={runId} current="payments" />
-      <PageHeading className="page-title">Payments</PageHeading>
+      <PageHeading className="page-title">All payments</PageHeading>
       {summary && <p className="muted">Simulated run: {summary.label}. Newest first.</p>}
       <Filters runId={runId} filters={filters} />
       {matchingState === 'not_run' && (
@@ -30,8 +30,8 @@ export function PaymentsPage({ runId, filters }) {
       )}
       {filters.problem === 'UNMATCHED' && (
         <p className="notice">
-          These are payments that a bank line might belong to. Some lines fit no payment at all.{' '}
-          <Link href={unmatchedAddress(runId)}>See every bank line with no payment</Link>
+          These are payments that a bank entry might belong to. Some entries fit no payment at all.{' '}
+          <Link href={unmatchedAddress(runId)}>See every bank entry with no payment</Link>
         </p>
       )}
       {waiting > 0 && (

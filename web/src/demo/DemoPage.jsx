@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from '../components/Link.jsx';
 import { PageHeading } from '../components/PageHeading.jsx';
+import { StartHere } from '../components/StartHere.jsx';
 import { Failed } from '../components/States.jsx';
 import { Time } from '../components/Time.jsx';
 import { summaryAddress } from '../lib/address.js';
 import { formatCount } from '../lib/money.js';
-import { countForPicture } from './dots.js';
+import { ProblemRows } from '../summary/ProblemRows.jsx';
+import { RiskHeading } from '../summary/RiskHeading.jsx';
+import { Coins } from './Coins.jsx';
+import { Proof } from './Proof.jsx';
 import { describeProgress, readSteps } from './progress.js';
-import { Result } from './Result.jsx';
 import { forgetRun, readSavedRun } from './saved-run.js';
-import { Stage } from './Stage.jsx';
 import { StartRun } from './StartRun.jsx';
 import { Steps } from './Steps.jsx';
 import { useAllProblems } from './useAllProblems.js';
@@ -21,78 +23,66 @@ export function DemoPage({ runId }) {
   const { answer, error, reload } = useDemoRun(runId);
   const isGone = error?.code === 'RUN_NOT_FOUND';
   const steps = answer && readSteps(answer.run, answer.summary);
-  const problems = useAllProblems(runId, answer?.run.state === 'done');
-  const picture = problems && countForPicture(problems);
+  const { problems, isReady } = useAllProblems(runId, answer?.run.state === 'done');
+  const hasResult = answer?.run.state === 'done' && isReady;
 
   function tryAgain() {
     document.getElementById('page-heading').focus({ preventScroll: true }); // the button is about to go away
     reload();
   }
 
+  if (isGone) return <Gone runId={runId} />;
   return (
     <>
-      <Stage
-        dots={!isGone && { arrived: answer?.summary.payments.count ?? 0, withProblem: picture?.payments ?? null }}
-        caption={answer && <Caption arrived={answer.summary.payments.count} picture={picture} />}
-      >
-        <PageHeading>1,000 payments, some broken on purpose</PageHeading>
-        {answer && !isGone && <BigCount {...answer} />}
-        {/* The only part a screen reader follows by itself. It changes once a step, not once a second. */}
-        <p className="demo-progress" role="status">
-          {isGone && <>This run isn&apos;t here any more.</>}
-          {!error && (answer ? describeProgress(answer.run, steps) : <LoadingWords />)}
-        </p>
-        {answer?.run.state === 'done' && (
-          <Link className="main-action" href={summaryAddress(runId)}>
-            See where the money went
-          </Link>
+      <div className={hasResult ? 'stage' : 'stage stage-live'}>
+        <div className="stage-words">
+          {hasResult ? <Found {...answer} problems={problems} /> : <Question run={answer?.run} />}
+          {/* The only part a screen reader follows by itself. It changes once a step, not once a second. */}
+          <p className={answer ? 'hidden' : undefined} role="status">
+            {!error && (answer ? describeProgress(answer.run, steps) : <LoadingWords />)}
+          </p>
+          {error && <Failed error={error} onRetry={tryAgain} />}
+          {answer?.run.state === 'failed' && <Stopped runId={runId} />}
+          {answer && !hasResult && <Steps steps={steps} isOld={error !== null} />}
+        </div>
+        {hasResult ? (
+          <ProblemRows runId={runId} problems={answer.summary.problems} cases={problems} hasCoins={problems !== null} />
+        ) : (
+          <div className="coin-field" data-field />
         )}
-        {answer?.run.state === 'failed' && <Stopped runId={runId} />}
-        {isGone && <Gone runId={runId} />}
-        {error && !isGone && <Failed error={error} onRetry={tryAgain} />}
-      </Stage>
-      {answer && !isGone && <Details {...answer} steps={steps} problems={problems} isOld={error !== null} />}
+        {/* Without the list of problems no coin can be placed, and the rows draw their own marks. */}
+        {(!hasResult || problems) && <Coins arrived={answer?.summary.payments.count ?? 0} problems={hasResult ? problems : null} />}
+      </div>
+      {hasResult && <Proof run={answer.run} />}
+      {answer && <Notes run={answer.run} />}
     </>
   );
 }
 
-function BigCount({ run, summary }) {
-  if (run.state === 'done') {
-    return (
-      <p className="big-answer">
-        {formatCount(run.score.found)} of {formatCount(run.planted)}
-      </p>
-    );
-  }
+function Question({ run }) {
+  if (run?.state === 'failed') return <PageHeading className="question">This run stopped before it was finished</PageHeading>;
   return (
-    <p className="arrived">
-      <span className="big-answer">{formatCount(summary.payments.count)}</span>{' '}
-      {summary.payments.count === 1 ? 'payment has' : 'payments have'} arrived
-    </p>
+    <>
+      <PageHeading className="question">
+        {run?.planted ? `${formatCount(run.planted)} problems are hidden here.` : 'Problems are being hidden here.'} Can Paisa
+        Trail find them?
+      </PageHeading>
+      <p className="lead">These are 1,000 simulated payments. Paisa Trail isn&apos;t told where the problems are.</p>
+    </>
   );
 }
 
-function Caption({ arrived, picture }) {
-  if (!picture) return <>One dot is one payment. It fills when the payment arrives. Its place means nothing.</>;
-  const { payments, bankLines } = picture;
+function Found({ run, summary, problems }) {
+  const { found, missed } = run.score;
   return (
     <>
-      <span className="dot-key">
-        <span className="key-problem" aria-hidden="true" />
-        {formatCount(payments)} {payments === 1 ? 'payment has' : 'payments have'} a problem.
-      </span>{' '}
-      <span className="dot-key">
-        <span className="key-fine" aria-hidden="true" />
-        {formatCount(arrived - payments)} have none.
-      </span>{' '}
-      {bankLines > 0 && (
-        <span className="dot-key">
-          <span className="key-line" aria-hidden="true" />
-          {formatCount(bankLines)} {bankLines === 1 ? 'more problem is a line' : 'more problems are lines'} on the bank&apos;s statement, not
-          in the picture.
-        </span>
-      )}{' '}
-      Two payments can share one problem, and one payment can have two. A dot&apos;s place means nothing.
+      <RiskHeading amountPaise={summary.moneyAtRiskPaise} />
+      <p className="lead">
+        That&apos;s simulated money that is missing, late, taken twice or unexplained. Paisa Trail found{' '}
+        {missed === 0 ? `all ${formatCount(run.planted)}` : `${formatCount(found)} of the ${formatCount(run.planted)}`} hidden
+        problems. Each red mark is a problem it reported.
+      </p>
+      <StartHere runId={run.runId} problems={summary.problems} cases={problems} />
     </>
   );
 }
@@ -106,24 +96,20 @@ function LoadingWords() {
   return isSlow ? 'Waking the site up. This can take a little while.' : 'Loading this run…';
 }
 
-function Details({ run, summary, steps, problems, isOld }) {
+function Notes({ run }) {
   return (
-    <>
-      {run.state === 'done' && <Result run={run} summary={summary} problems={problems} />}
-      <Steps steps={steps} isOld={isOld} />
-      <div className="muted small run-notes">
+    <div className="muted small run-notes">
+      <p>
+        All of these payments are simulated. Anyone with this page&apos;s link can see this run. It&apos;s removed after{' '}
+        <Time at={run.removedAt} />.
+      </p>
+      {readSavedRun() !== run.runId && (
         <p>
-          All of these payments are simulated. Anyone with this page&apos;s link can see this run. It&apos;s removed
-          after <Time at={run.removedAt} />.
+          If you opened a link someone sent you, this is their run. <Link href="/">Start your own</Link>, and theirs stays
+          as it is.
         </p>
-        {readSavedRun() !== run.runId && (
-          <p>
-            If you opened a link someone sent you, this is their run.{' '}
-            <Link href="/">Start your own</Link>, and theirs stays as it is.
-          </p>
-        )}
-      </div>
-    </>
+      )}
+    </div>
   );
 }
 
@@ -144,11 +130,13 @@ function Gone({ runId }) {
     if (readSavedRun() === runId) forgetRun();
   }, [runId]);
   return (
-    <>
+    <div className="stage-words">
+      <PageHeading className="question">This run isn&apos;t here any more</PageHeading>
       <p className="lead">
-        Runs are removed after 24 hours. If yours is newer, the link may be cut short. You can start a new one.
+        Runs are removed after 24 hours. If yours is newer, the link may be cut short. You can start a new one with 1,000
+        simulated payments.
       </p>
       <StartRun />
-    </>
+    </div>
   );
 }

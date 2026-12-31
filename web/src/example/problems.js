@@ -1,9 +1,9 @@
-// What GET /problems answers: the problems of the example stories, each once, and two bank lines that fit no payment.
+// What GET /problems answers: the problems of the example stories, each once, and two bank entries that fit no payment.
 import { formatRupees } from '../lib/money.js';
 
 const PAGE_SIZE = 10;
 
-export function exampleProblems(stories, { matching, moneyAtRiskPaise, problems: totals }, { code, cursor }) {
+export function exampleProblems(stories, { matching, moneyAtRiskPaise, problems: totals }, { code, cursor, limit = PAGE_SIZE }) {
   const hasProblems = matching.state === 'done' && moneyAtRiskPaise > 0;
   const all = hasProblems ? [...LINES_WITHOUT_PAYMENT, ...stories.flatMap(({ problems }) => problems)] : [];
   const once = new Map(all.map((problem) => [nameOf(problem), problem]));
@@ -12,7 +12,7 @@ export function exampleProblems(stories, { matching, moneyAtRiskPaise, problems:
     .filter((total) => !code || total.code === code)
     .flatMap((total) => [...once.values()].filter((problem) => problem.code === total.code).slice(0, total.count));
   const start = Number(cursor ?? 0);
-  const end = start + PAGE_SIZE;
+  const end = start + Number(limit);
   return { problems: found.slice(start, end), nextCursor: end < found.length ? String(end) : null };
 }
 

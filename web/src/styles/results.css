@@ -1,26 +1,86 @@
-/* The pages with a run's results: one payment's story, the summary, the lists */
+/* The pages with a run's results */
 
-.story-top {
+/* What was found: one row for each kind of problem. Also under the live page. */
+
+.problem-row {
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2rem 1rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--rule);
 }
 
-.page-name {
+.problem-row:first-child {
+  border-top: 0;
+}
+
+/* Under the coins: the rows wait until the field is empty. */
+.problem-rows-late {
+  animation: appear 0.5s 0.6s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .problem-rows-late {
+    animation: none;
+  }
+}
+
+.problem-what h2 {
   font-size: 1.0625rem;
-  font-weight: 600;
   font-stretch: 100%;
-  color: var(--muted);
+  line-height: 1.25;
 }
 
-.verdict {
-  display: grid;
-  gap: 1rem;
-  max-width: 44rem;
+.problem-row a {
+  display: inline-block;
+  padding-block: 0.25rem;
 }
 
-.verdict h2 {
-  margin-bottom: 0.25rem;
+/* The coins are drawn on the canvas over this. Both leave the same room, so nothing jumps when one replaces the other. */
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  align-content: start;
+  gap: 2px 1px;
+  min-height: 2rem;
 }
+
+.marks i {
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--back);
+  border-radius: 50%;
+  background: var(--missing);
+}
+
+.marks-entries {
+  gap: 10px 6px;
+}
+
+.marks-entries i {
+  height: 5px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 0;
+}
+
+@media (min-width: 60rem) {
+  .problem-row {
+    grid-template-columns: 13.5rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    min-height: 4.9rem;
+  }
+
+  .marks {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}
+
+/* One payment's details */
 
 .refund {
   display: grid;
@@ -64,18 +124,6 @@
   margin-left: auto;
 }
 
-/* The summary */
-
-.risk {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: -0.75rem;
-}
-
-.risk > p:not(.big-money) {
-  max-width: 44rem;
-}
-
 /* The whole row can be pressed, but only its name is read as the link. */
 .row-link {
   font-size: 1.1875rem;
@@ -89,13 +137,12 @@
   inset: 0;
 }
 
-.row:has(> .row-link),
-.problem {
+.row:has(> .row-link) {
   position: relative;
 }
 
 .row:has(.row-link):hover {
-  background: #dfe8dc;
+  background: var(--hover);
 }
 
 .row-link:focus-visible {
@@ -105,34 +152,6 @@
 .row-link:focus-visible::after {
   outline: 3px solid var(--ink);
   outline-offset: 1px;
-}
-
-.problem {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 0.5rem 1rem;
-}
-
-.problem-what {
-  grid-column: 1 / -1;
-}
-
-.marks {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-  gap: 4px;
-}
-
-.marks:empty {
-  display: none;
-}
-
-.marks i {
-  width: 8px;
-  height: 14px;
-  background: var(--missing);
 }
 
 .problem-count {
@@ -145,12 +164,6 @@
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.problem-none .row-link,
-.problem-none .problem-amount {
-  color: var(--muted);
-  font-weight: 400;
 }
 
 .status-row {
@@ -188,20 +201,6 @@
     white-space: nowrap;
   }
 
-  .problem {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(5.5rem, auto) minmax(8.5rem, auto);
-    align-items: center;
-  }
-
-  .problem-what,
-  .marks {
-    grid-column: auto;
-  }
-
-  .marks:empty {
-    display: block;
-  }
-
   .problem-count {
     text-align: right;
   }
@@ -223,10 +222,7 @@
 /* The lists */
 
 .page-title {
-  font-size: calc(var(--section) * 1.5);
-  font-weight: 750;
-  font-stretch: 80%;
-  line-height: 1;
+  font-size: 2.25rem;
 }
 
 .filters {
@@ -267,7 +263,7 @@ input {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--muted);
   border-radius: 4px;
-  background: var(--field);
+  background: var(--back);
   color: var(--ink);
   font: inherit;
   font-size: 1rem; /* smaller makes a phone zoom in on focus */
@@ -312,7 +308,7 @@ input {
 }
 
 .payment-table tbody tr:hover {
-  background: #dfe8dc;
+  background: var(--hover);
 }
 
 .payment-table .amount {
@@ -358,48 +354,4 @@ input {
 
 .payment-more {
   grid-column: 1 / -1;
-}
-
-.bank-lines {
-  border-top: 2px solid var(--ink);
-}
-
-.bank-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.25rem;
-  padding-block: 1rem;
-  border-bottom: 1px solid var(--rule);
-}
-
-.loose-end {
-  margin-left: -5px;
-}
-
-.loose-line {
-  stroke: var(--ink);
-  stroke-width: 5;
-}
-
-.loose-line-lost {
-  stroke: var(--missing);
-  stroke-dasharray: 5 6;
-}
-
-@media (min-width: 48rem) {
-  .bank-line {
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    column-gap: 1.5rem;
-  }
-
-  .bank-line > * {
-    grid-column: 2;
-    max-width: 44rem;
-  }
-
-  .bank-line > .loose-end {
-    grid-row: 1;
-    grid-column: 1;
-    margin-top: 0.375rem;
-  }
 }

@@ -156,6 +156,11 @@ function makeMovements({ kind, start, amountPaise, refunds }) {
   return movements;
 }
 
+const LINES = {
+  UNMATCHED: (line) => [line],
+  DOUBLE_DEBIT: (line) => [line, { ...line, lineId: `${line.lineId}b`, postedAt: iso(Date.parse(line.postedAt) + 3 * MINUTE) }],
+};
+
 function makeProblem(code, { index, kind, start, amountPaise, orderId, paymentId, neighbour, refunds, debit, number }) {
   const money = formatRupees(amountPaise);
   const orderSays = kind.order ? `the shop's order says ${kind.order}` : 'the shop has no such order';
@@ -182,7 +187,7 @@ function makeProblem(code, { index, kind, start, amountPaise, orderId, paymentId
     orderIds: kind.order ? [orderId] : [],
     paymentIds,
     refundIds: code === 'REFUND_LATE' ? [refunds.at(-1).refundId] : [],
-    lines: code === 'UNMATCHED' ? [line] : [],
+    lines: LINES[code]?.(line) ?? [],
   };
 }
 

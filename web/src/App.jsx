@@ -12,13 +12,12 @@ import { SummaryPage } from './summary/SummaryPage.jsx';
 import { UnmatchedPage } from './unmatched/UnmatchedPage.jsx';
 
 const PAGES = {
-  home: { title: 'Where did the money go? - Paisa Trail', isDark: true, show: () => <HomePage /> },
+  home: { title: 'Where is the money? - Paisa Trail', show: () => <HomePage /> },
   demo: {
-    title: 'Breaking 1,000 payments - Paisa Trail',
-    isDark: true,
+    title: 'Checking 1,000 payments - Paisa Trail',
     show: ({ runId }) => <DemoPage runId={runId} />,
   },
-  summary: { title: 'Money at risk - Paisa Trail', show: ({ runId }) => <SummaryPage runId={runId} /> },
+  summary: { title: 'All problems - Paisa Trail', show: ({ runId }) => <SummaryPage runId={runId} /> },
   payments: {
     title: 'Payments - Paisa Trail',
     show: ({ runId, filters }) => <PaymentsPage runId={runId} filters={filters} />,
@@ -28,7 +27,7 @@ const PAGES = {
     show: ({ runId, paymentId }) => <StoryPage runId={runId} paymentId={paymentId} />,
   },
   unmatched: {
-    title: 'Bank lines with no payment - Paisa Trail',
+    title: 'Bank entries with no payment - Paisa Trail',
     show: ({ runId }) => <UnmatchedPage runId={runId} />,
   },
   unknown: { title: 'Page not found - Paisa Trail', show: () => <UnknownPage /> },
@@ -45,7 +44,7 @@ export function App() {
   }, [page]);
 
   return (
-    <Layout isDark={page.isDark}>
+    <Layout>
       <ErrorBoundary key={pathname}>{page.show(address)}</ErrorBoundary>
     </Layout>
   );

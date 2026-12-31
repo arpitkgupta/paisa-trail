@@ -1,0 +1,258 @@
+/* One case: the headline, the line of money past the three records, and what's known about it */
+
+.case-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.case-second {
+  display: block;
+}
+
+.picture {
+  margin-top: 0.35rem;
+}
+
+.picture-upright {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+
+.records {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.record {
+  padding-right: 1rem;
+}
+
+.record-says {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+/* As far apart as the stops in components/MoneyLine.jsx */
+.picture-upright .records {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding-top: 36px;
+}
+
+.picture-upright .record {
+  min-height: 108px;
+  padding-right: 0;
+  line-height: 1.3;
+}
+
+.picture-upright .record:last-child {
+  min-height: 0;
+}
+
+.picture-upright .record-says {
+  font-size: 1.25rem;
+}
+
+.money-line {
+  display: block;
+  overflow: visible;
+}
+
+.band-edge,
+.band,
+.lost,
+.break,
+.arrow,
+.sign {
+  fill: none;
+}
+
+.band-edge,
+.band {
+  stroke-dasharray: 1;
+  stroke-linejoin: round;
+  animation: draw 1s ease-in-out backwards;
+}
+
+.band-edge {
+  stroke: var(--ink);
+  stroke-width: 15;
+}
+
+.band {
+  stroke: var(--money);
+  stroke-width: 10;
+}
+
+/* Somebody says it moved, but the bank shows no money. */
+.band-claim {
+  stroke: var(--back);
+}
+
+.lost {
+  stroke: var(--missing);
+  stroke-width: 3;
+  stroke-dasharray: 3 8;
+}
+
+.lost-on-time {
+  stroke: var(--muted);
+}
+
+.break {
+  stroke: var(--missing);
+  stroke-width: 7;
+}
+
+.arrow {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.lost,
+.break,
+.arrow {
+  animation: appear 0.3s 0.9s backwards;
+}
+
+.stop {
+  fill: var(--back);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.stop-bad,
+.stop-missing {
+  stroke: var(--missing);
+}
+
+.stop-missing {
+  stroke-dasharray: 4 4;
+}
+
+.stop-silent {
+  stroke: #868a96;
+}
+
+.sign {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sign-bad {
+  stroke: var(--missing);
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .money-line * {
+    animation: none;
+  }
+}
+
+.kind-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+}
+
+.kind-steps ol {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.kind-steps a {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.kind-steps a:hover {
+  background: var(--hover);
+}
+
+.kind-steps a[aria-current] {
+  background: var(--ink);
+  color: var(--back);
+}
+
+.answer {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.6rem;
+}
+
+.answer-short {
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.answer .main-action {
+  margin-top: 0.75rem;
+}
+
+.log {
+  width: 100%;
+}
+
+.log li {
+  display: grid;
+  padding-block: 0.35rem;
+  border-top: 1px solid var(--rule);
+}
+
+.log li:first-child {
+  border-top: 0;
+}
+
+.log .missing {
+  font-weight: 650;
+}
+
+.facts {
+  margin-bottom: 0.5rem;
+}
+
+.entry {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.entry > * {
+  max-width: 44rem;
+}
+
+@media (min-width: 60rem) {
+  .log li {
+    grid-template-columns: 10rem 9.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 1rem;
+  }
+}

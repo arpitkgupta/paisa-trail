@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { getProblems } from '../api/client.js';
 import { usePages } from '../lib/usePages.js';
 
-// An UNMATCHED problem is always about one bank line.
+// An UNMATCHED problem is always about one bank entry.
 const idOf = ({ lines }) => lines[0].lineId;
 
 export function useUnmatchedPages(runId) {
