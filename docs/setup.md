@@ -2,7 +2,14 @@
 
 You need Node.js 24 or newer and MySQL 8. Python 3.13 is only for the tools in [`python/`](../python/README.md).
 
-## 1. Create the database user
+## 1. Get the code
+
+```
+git clone https://github.com/arpitkgupta/paisa-trail.git
+cd paisa-trail
+```
+
+## 2. Create the database user
 
 Open MySQL as an administrator:
 
@@ -21,7 +28,7 @@ CREATE DATABASE paisa_trail CHARACTER SET utf8mb4;
 This user can only reach databases whose names start with `paisa_trail`. The tests use one of their own, `paisa_trail_test`, and
 empty it on every run.
 
-## 2. Fill in the settings
+## 3. Fill in the settings
 
 Copy `.env.example` to `.env` and put the same password after `DB_PASSWORD=`. If it contains `#` or spaces, put it in
 double quotes. Git ignores `.env`.
@@ -32,7 +39,7 @@ double quotes. Git ignores `.env`.
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-## 3. Install and run
+## 4. Install and run
 
 ```
 npm install
