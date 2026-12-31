@@ -1,9 +1,9 @@
 # Paisa Trail
 
 [![Live demo](https://img.shields.io/badge/live_demo-open-0f5c55)](https://web-production-c22ceb7b.up.railway.app)
+[![Tests](https://github.com/arpitkgupta/paisa-trail/actions/workflows/checks.yml/badge.svg)](https://github.com/arpitkgupta/paisa-trail/actions/workflows/checks.yml)
 ![React](https://img.shields.io/badge/React-19-555)
-![Node.js](https://img.shields.io/badge/Node.js-24-555)
-![Express](https://img.shields.io/badge/Express-5-555)
+![Node.js and Express](https://img.shields.io/badge/Node.js-Express-555)
 ![MySQL](https://img.shields.io/badge/MySQL-8-555)
 ![Python](https://img.shields.io/badge/Python-3-555)
 
