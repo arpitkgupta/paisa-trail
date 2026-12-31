@@ -10,8 +10,10 @@
 **Your money left your account, but the order says "failed". Where is it?** Paisa Trail finds payments like that, shows
 what went wrong, and follows each refund until it reaches the bank.
 
-An early version is online: https://web-production-c22ceb7b.up.railway.app. It compares the three
-records, names each problem and tells the story of any payment. A button that lets you start your own run is being built now.
+**[Try it](https://web-production-c22ceb7b.up.railway.app)**: press the button, and a new set of 1,000 simulated payments is made, some
+of them broken on purpose. In about half a minute you see what the site found, checked against what was really broken.
+
+![The result of one run: 1,000 payments as dots, with the ones that have a problem marked](docs/images/result.png)
 
 | Built with | Used for |
 |---|---|
@@ -31,18 +33,29 @@ them gets lost, the three stop agreeing, and someone has to work out by hand whe
 
 ## What it does
 
-- Compare the three records and pick out the payments that don't agree.
-- Show one payment's story in order, with the step that went wrong.
-- Say which refunds are on time and which are late.
+- It compares the three records and picks out the payments that don't agree.
+- It shows one payment's story in order, with the step that went wrong.
+- It says which refunds are on time and which are late.
+- When a bank line could belong to two payments, it says so and leaves the choice to a person.
 
 All payments are simulated. No real money or bank data is used.
 
+![One payment's story: the bank took the money, but the shop's order says the payment failed](docs/images/story.png)
+
 ## Does it work?
 
-In 10 test runs with 10,000 simulated payments, it found all 650 problems that were planted, with no false alarms. The
-problems were planted by our own simulator, so this shows that the rules work as written, not that every real-life case is
-covered. To repeat it, start the app and run `node sim/src/cli.js score --seeds 1-10`.
+| Question | Result |
+|---|---|
+| Does it find the problems? | All 650 that were planted in 10 runs of 1,000 payments, with no false alarms |
+| Does a crash lose or double any money? | No, in 3 runs where the server and its worker were killed at 45 moments each |
+| How fast is it? | It accepted about 680 payment messages a second and handled about 230, with everything on the laptop |
+
+These were measured on one laptop with simulated payments. The problems were planted by our own simulator, so the first
+row shows that the rules work as written, not that every real-life case is covered.
+[How each number was measured](docs/measurements.md), and how to repeat it.
 
 ## More detail
 
 [How it works inside](ARCHITECTURE.md), and [how to run it on your own computer](docs/setup.md).
+
+The site's font is [Anek Latin](https://github.com/EkType/Anek) by Ek Type, under the SIL Open Font License.

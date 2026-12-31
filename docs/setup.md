@@ -1,6 +1,6 @@
 # Setup
 
-You need Node.js 24 or newer and MySQL 8.
+You need Node.js 24 or newer and MySQL 8. Python 3.13 is only for the tools in [`python/`](../python/README.md).
 
 ## 1. Create the database user
 
@@ -42,7 +42,10 @@ npm run dev
 
 `npm run migrate` creates or updates the tables. Run it again after pulling new code.
 
-The dashboard is at http://localhost:5280 and the API at http://localhost:5281.
+The dashboard is at http://localhost:5280 and the API at http://localhost:5281. Press the button on the first page to make a
+run of 1,000 simulated payments, or send one with `node sim/src/cli.js send`.
+
+`npm test` runs every test. It needs MySQL running.
 
 ## Putting it online
 
@@ -59,3 +62,9 @@ runs on Railway with these settings:
 It needs every setting in `.env.example`, set on the host, and a MySQL 8 that isn't open to the internet. If MySQL runs on
 another computer, also set `DB_SERVER_PUBLIC_KEY` to the text of `public_key.pem` from MySQL's data folder. Without it the
 server refuses to log in, because someone in between could pretend to be the database and learn the password.
+
+If the host puts a proxy in front of the server, set `VISITOR_ADDRESS_HEADER` to the header in which that proxy always
+writes the visitor's address (`X-Real-IP` on Railway). Without it everyone counts as one visitor and shares one visitor's limits.
+Don't set it without such a proxy: then anyone could send the header and get around the limits.
+
+On a small disk, start MySQL with `--disable-log-bin`. Its log of changes is kept for 30 days and would fill the disk first.
